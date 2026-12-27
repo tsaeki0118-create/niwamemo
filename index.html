@@ -1,0 +1,2893 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="にわメモ" />
+  <meta name="theme-color" content="#f5f6f0" />
+  <title>にわメモ — 庭管理ノート</title>
+  <style>
+    :root {
+      --bg: #f5f6f0;
+      --surface: #ffffff;
+      --surface-muted: #edf0e6;
+      --border: #dce2d2;
+      --text: #1f2a22;
+      --text-muted: #5d6b60;
+      --text-soft: #818f84;
+      --primary: #2f5e41;
+      --primary-hover: #254b34;
+      --primary-soft: #e6efe9;
+      --accent: #b8663a;
+      --accent-soft: #fbf0e8;
+      --accent-border: #ead2c2;
+      --danger: #b94a48;
+      --danger-soft: #fbecec;
+      --shadow-sm: 0 1px 2px rgba(24, 38, 28, 0.05);
+      --shadow-md: 0 6px 20px rgba(24, 38, 28, 0.09);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", "Inter", sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100dvh;
+    }
+
+    .app-shell {
+      max-width: 560px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      background: var(--bg);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (min-width: 640px) {
+      body {
+        background: #e7ebe0;
+      }
+      .app-shell {
+        box-shadow: 0 0 32px rgba(20, 35, 24, 0.08);
+      }
+    }
+
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(245, 246, 240, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + var(--safe-top)) 16px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+      color: var(--text);
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.2;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover { background: var(--surface-muted); }
+    .icon-btn:active { transform: scale(0.95); }
+
+    /* Main Content */
+    .main-content {
+      flex: 1;
+      padding: 14px 14px calc(88px + var(--safe-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Month Picker */
+    .month-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .month-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      justify-content: center;
+      min-width: 0;
+    }
+
+    .month-label {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .today-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .today-pill:active { transform: scale(0.96); }
+
+    /* Summary Row */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 8px;
+      text-align: center;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stat-card.accent {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+    }
+
+    .stat-num {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--text);
+    }
+
+    .stat-card.accent .stat-num { color: var(--accent); }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* Section Card */
+    .section-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .section-card.last-year {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0;
+    }
+
+    .section-card.last-year .section-title {
+      color: #8a441f;
+    }
+
+    .section-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: -4px 0 10px;
+    }
+
+    .section-card.last-year .section-sub {
+      color: #935b3c;
+    }
+
+    .small-btn {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--primary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .small-btn.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .small-btn.accent {
+      background: #fff;
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    .small-btn:active { transform: scale(0.96); }
+
+    /* Lists & Cards */
+    .item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .item-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .section-card.last-year .item-card {
+      border-color: #ecd8ca;
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    .item-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .check-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      border: 2px solid #b3c0b5;
+      background: #fff;
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .check-btn.checked {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .item-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .item-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .item-title.done {
+      text-decoration: line-through;
+      color: var(--text-soft);
+      font-weight: 500;
+    }
+
+    .item-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px 7px;
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+
+    .badge-cat-water { background: #e3f2fb; color: #1c628d; }
+    .badge-cat-prune { background: #f2ebe1; color: #6e4f28; }
+    .badge-cat-fert { background: #ecf3dc; color: #47631b; }
+    .badge-cat-repot { background: #f5e6e0; color: #8c4529; }
+    .badge-cat-plant { background: #e3f2e8; color: #245b3a; }
+    .badge-cat-weed { background: #f3eaf5; color: #653b73; }
+    .badge-cat-other { background: #edf0ea; color: #4d5a50; }
+    .badge-plant { background: var(--surface-muted); color: var(--primary); }
+
+    .item-memo {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .item-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      padding-top: 4px;
+    }
+
+    .ghost-btn {
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .ghost-btn:hover { background: var(--surface-muted); color: var(--text); }
+    .ghost-btn.danger:hover { background: var(--danger-soft); color: var(--danger); }
+
+    /* Photos */
+    .photo-strip {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .photo-thumb {
+      width: 68px;
+      height: 68px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      display: block;
+      background: var(--surface-muted);
+    }
+
+    /* Filter Bar */
+    .filter-row {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .filter-row::-webkit-scrollbar { display: none; }
+
+    .chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .search-input:focus { border-color: var(--primary); }
+
+    /* Plant Grid */
+    .plant-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .plant-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.1s ease;
+    }
+
+    .plant-card:active { transform: scale(0.98); }
+
+    .plant-cover {
+      height: 112px;
+      background: linear-gradient(135deg, #e5efe7, #eff3e8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .plant-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .plant-info {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .plant-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.3;
+    }
+
+    .plant-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .plant-counts {
+      font-size: 11px;
+      color: var(--primary);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 20px 12px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    /* Group Header (Tasks view) */
+    .group-header {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+      padding: 4px 2px 2px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 560px;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 6px calc(6px + var(--safe-bottom));
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-soft);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 5px 4px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(20, 30, 22, 0.45);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+
+    @media (min-width: 640px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 16px;
+      }
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 560px;
+      max-height: 92dvh;
+      background: var(--surface);
+      border-radius: 22px 22px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+    }
+
+    @media (min-width: 640px) {
+      .modal-sheet {
+        border-radius: 22px;
+      }
+    }
+
+    .modal-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .modal-body {
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .modal-footer {
+      padding: 12px 16px calc(12px + var(--safe-bottom));
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 9px;
+      background: var(--surface);
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fafbf8;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 15px;
+      outline: none;
+    }
+
+    .form-control:focus {
+      border-color: var(--primary);
+      background: #fff;
+    }
+
+    textarea.form-control {
+      min-height: 78px;
+      resize: vertical;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-block {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-block.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-block.danger {
+      background: var(--danger-soft);
+      border-color: #ecc6c5;
+      color: var(--danger);
+    }
+
+    .upload-box {
+      border: 1.5px dashed #b9c7ba;
+      border-radius: 12px;
+      background: #f8faf5;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--primary);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .preview-wrap {
+      position: relative;
+      display: inline-block;
+    }
+
+    .preview-remove {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      border: none;
+      background: #222;
+      color: #fff;
+      font-size: 13px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 13.5px;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-row input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+    }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(10, 14, 11, 0.92);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .lightbox img {
+      max-width: 100%;
+      max-height: 85dvh;
+      border-radius: 12px;
+      object-fit: contain;
+    }
+
+    .lightbox-close {
+      position: fixed;
+      top: calc(14px + var(--safe-top));
+      right: 16px;
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.3);
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(78px + var(--safe-bottom));
+      transform: translateX(-50%);
+      z-index: 90;
+      background: #1f2a22;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    /* Tip box */
+    .tip-box {
+      background: var(--primary-soft);
+      border: 1px solid #cce0d2;
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 12.5px;
+      color: #244731;
+      line-height: 1.55;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 4px 0;
+    }
+
+    .master-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .master-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background: #fafbf8;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .master-row-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .master-add-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .swatch-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .swatch-btn.active {
+      border-color: var(--text);
+      box-shadow: 0 0 0 2px #fff inset;
+    }
+
+    .seg-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--surface-muted);
+      padding: 4px;
+      border-radius: 12px;
+    }
+
+    .seg-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    .seg-tab.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path>
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">にわメモ</div>
+          <div class="brand-sub" id="headerDateLabel">庭管理ノート</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:7px;">
+        <button class="icon-btn" id="quickAddLogBtn" title="作業を記録" aria-label="作業を記録">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
+        <button class="icon-btn" id="openSettingsBtn" title="データ管理・設定" aria-label="データ管理・設定">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-content" id="mainView">
+      <!-- Dynamic view rendered by JS -->
+    </main>
+
+    <nav class="bottom-nav" aria-label="メインナビゲーション">
+      <button class="nav-btn active" data-tab="monthly">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="3"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+        <span>月別</span>
+      </button>
+      <button class="nav-btn" data-tab="logs">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <circle cx="10" cy="14" r="2"></circle>
+          <path d="M18 19l-3.5-3.5L11 19"></path>
+        </svg>
+        <span>作業記録</span>
+      </button>
+      <button class="nav-btn" data-tab="tasks">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 11 12 14 22 4"></polyline>
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+        </svg>
+        <span>予定</span>
+      </button>
+      <button class="nav-btn" data-tab="plants">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22v-9"></path>
+          <path d="M12 13C12 8 15 4 20 4c0 5-4 9-8 9Z"></path>
+          <path d="M12 13C12 9 9 6 5 6c0 4 3 7 7 7Z"></path>
+        </svg>
+        <span>植物</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modal Container -->
+  <div id="modalRoot" class="hidden"></div>
+
+  <!-- Lightbox -->
+  <div id="lightboxRoot" class="hidden"></div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'niwamemo_data_v1';
+
+      const CAT_PALETTES = [
+        { key: 'prune', bg: '#f2ebe1', fg: '#6e4f28' },
+        { key: 'fert', bg: '#ecf3dc', fg: '#47631b' },
+        { key: 'water', bg: '#e3f2fb', fg: '#1c628d' },
+        { key: 'repot', bg: '#f5e6e0', fg: '#8c4529' },
+        { key: 'plant', bg: '#e3f2e8', fg: '#245b3a' },
+        { key: 'weed', bg: '#f3eaf5', fg: '#653b73' },
+        { key: 'amber', bg: '#fbf1d6', fg: '#7c5812' },
+        { key: 'other', bg: '#edf0ea', fg: '#4d5a50' }
+      ];
+
+      const DEFAULT_CATEGORIES = [
+        { id: 'prune', label: '剪定', color: 'prune' },
+        { id: 'fert', label: '施肥', color: 'fert' },
+        { id: 'water', label: '水やり', color: 'water' },
+        { id: 'repot', label: '植え替え', color: 'repot' },
+        { id: 'plant', label: '植付・種まき', color: 'plant' },
+        { id: 'weed', label: '除草・防虫', color: 'weed' },
+        { id: 'other', label: '観察・その他', color: 'other' }
+      ];
+
+      const DEFAULT_PLACES = ['地植え', '鉢植え', 'プランター', '花壇', '室内管理', 'その他'];
+
+      const DEFAULT_PLACE_COLORS = {
+        '地植え': 'plant',
+        '鉢植え': 'prune',
+        'プランター': 'water',
+        '花壇': 'repot',
+        '室内管理': 'weed',
+        'その他': 'other'
+      };
+
+      function getPlaceColorKey(placeName) {
+        if (data && data.placeColors && data.placeColors[placeName]) {
+          return data.placeColors[placeName];
+        }
+        return DEFAULT_PLACE_COLORS[placeName] || 'plant';
+      }
+
+      function renderPlaceBadge(placeName) {
+        const label = placeName || '場所未設定';
+        const pal = getPalette(placeName ? getPlaceColorKey(placeName) : 'other');
+        return `<span class="badge" style="background:${pal.bg}; color:${pal.fg};">${escapeHtml(label)}</span>`;
+      }
+
+      function getPalette(colorKey) {
+        return CAT_PALETTES.find(p => p.key === colorKey) || CAT_PALETTES[CAT_PALETTES.length - 1];
+      }
+
+      function cloneDefaultCategories() {
+        return DEFAULT_CATEGORIES.map(c => ({ ...c }));
+      }
+
+      function ensureMasters(obj) {
+        if (!Array.isArray(obj.categories) || !obj.categories.length) {
+          obj.categories = cloneDefaultCategories();
+        } else {
+          obj.categories = obj.categories.map(c => ({
+            id: c.id || uid('cat'),
+            label: String(c.label || '未分類'),
+            color: c.color || 'other'
+          }));
+        }
+        if (!Array.isArray(obj.places) || !obj.places.length) {
+          obj.places = [...DEFAULT_PLACES];
+        } else {
+          obj.places = obj.places.map(p => String(p).trim()).filter(Boolean);
+        }
+        if (Array.isArray(obj.plants)) {
+          obj.plants.forEach(p => {
+            if (p.place && !obj.places.includes(p.place)) obj.places.push(p.place);
+          });
+        }
+        if (!obj.placeColors || typeof obj.placeColors !== 'object') {
+          obj.placeColors = { ...DEFAULT_PLACE_COLORS };
+        }
+        obj.places.forEach(pl => {
+          if (!obj.placeColors[pl]) {
+            obj.placeColors[pl] = DEFAULT_PLACE_COLORS[pl] || 'plant';
+          }
+        });
+        return obj;
+      }
+
+      function todayISO() {
+        const d = new Date();
+        return toISODate(d.getFullYear(), d.getMonth() + 1, d.getDate());
+      }
+
+      function toISODate(y, m, d) {
+        return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      }
+
+      function toYearMonth(y, m) {
+        return `${y}-${String(m).padStart(2, '0')}`;
+      }
+
+      function uid(prefix) {
+        return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      }
+
+      function getCategory(id) {
+        const list = (data && Array.isArray(data.categories) && data.categories.length) ? data.categories : DEFAULT_CATEGORIES;
+        return list.find(c => c.id === id) || { id: '', label: '未分類', color: 'other' };
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatJPDate(iso) {
+        if (!iso) return '';
+        const parts = iso.split('-');
+        if (parts.length !== 3) return iso;
+        return `${Number(parts[0])}年${Number(parts[1])}月${Number(parts[2])}日`;
+      }
+
+      function formatMonthDay(iso) {
+        if (!iso) return '';
+        const parts = iso.split('-');
+        if (parts.length !== 3) return iso;
+        return `${Number(parts[1])}/${Number(parts[2])}`;
+      }
+
+      function getYearMonthFromDate(iso) {
+        if (!iso || iso.length < 7) return '';
+        return iso.slice(0, 7);
+      }
+
+      function createSampleData() {
+        const now = new Date();
+        const curY = now.getFullYear();
+        const curM = now.getMonth() + 1;
+        const prevY = curY - 1;
+        const curYM = toYearMonth(curY, curM);
+        const prevYM = toYearMonth(prevY, curM);
+
+        // Include sample data around current month and across the previous year
+        const plants = [
+          {
+            id: 'p_rose',
+            name: 'つるバラ（ピエール）',
+            variety: 'つる性・返り咲き',
+            place: '地植え',
+            acquiredDate: `${prevY - 1}-11-10`,
+            notes: '冬に誘引と剪定を実施。春の花芽に向けて寒肥を株元に施す。',
+            photo: ''
+          },
+          {
+            id: 'p_olive',
+            name: 'オリーブ（ルッカ）',
+            variety: '常緑高木',
+            place: '鉢植え',
+            acquiredDate: `${prevY - 1}-04-20`,
+            notes: '日当たり良好な南側デッキ。過湿に注意。2〜3年に一度植え替え。',
+            photo: ''
+          },
+          {
+            id: 'p_hydrangea',
+            name: 'アジサイ（アナベル）',
+            variety: '落葉低木',
+            place: '花壇',
+            acquiredDate: `${prevY}-03-15`,
+            notes: '新枝咲きなので冬〜早春に強剪定してもOK。乾燥させすぎない。',
+            photo: ''
+          },
+          {
+            id: 'p_lavender',
+            name: 'ラベンダー',
+            variety: 'イングリッシュ系',
+            place: 'プランター',
+            acquiredDate: `${prevY}-04-05`,
+            notes: '風通し重視。梅雨前に軽く透かし剪定して蒸れ防止。',
+            photo: ''
+          }
+        ];
+
+        const logs = [
+          {
+            id: 'l_prev_cur_1',
+            date: `${prevYM}-08`,
+            title: '寒肥を株元まわりに施す',
+            category: 'fert',
+            plantId: 'p_rose',
+            memo: '油かすと堆肥を軽く混ぜて、根を傷めない位置に3か所埋め込んだ。',
+            photos: []
+          },
+          {
+            id: 'l_prev_cur_2',
+            date: `${prevYM}-18`,
+            title: '防寒のマルチング追加',
+            category: 'other',
+            plantId: 'p_olive',
+            memo: '鉢の表面にバークチップを厚めに敷いて霜よけ対策。',
+            photos: []
+          },
+          {
+            id: 'l_prev_cur_3',
+            date: `${prevYM}-22`,
+            title: '落ち葉掃除と株元の点検',
+            category: 'weed',
+            plantId: '',
+            memo: '花壇にたまった落ち葉を片付けて、冬越しの害虫がいないか確認。',
+            photos: []
+          },
+          {
+            id: 'l_prev_01',
+            date: `${prevY}-01-20`,
+            title: 'つるバラの冬剪定・誘引',
+            category: 'prune',
+            plantId: 'p_rose',
+            memo: '古い枝と細い枝を整理して、フェンスに水平気味に誘引。',
+            photos: []
+          },
+          {
+            id: 'l_prev_03',
+            date: `${prevY}-03-14`,
+            title: 'アナベルの強剪定',
+            category: 'prune',
+            plantId: 'p_hydrangea',
+            memo: '地面から2〜3節残してバッサリ切り戻し。',
+            photos: []
+          },
+          {
+            id: 'l_prev_05',
+            date: `${prevY}-05-12`,
+            title: 'ラベンダーの追肥と花がら点検',
+            category: 'fert',
+            plantId: 'p_lavender',
+            memo: '緩効性肥料を少量。風通しを保つため下葉を少し整理。',
+            photos: []
+          },
+          {
+            id: 'l_prev_09',
+            date: `${prevY}-09-25`,
+            title: 'オリーブの鉢表面を中耕',
+            category: 'repot',
+            plantId: 'p_olive',
+            memo: '土が少し固くなっていたので軽くほぐして腐葉土を足した。',
+            photos: []
+          },
+          {
+            id: 'l_cur_1',
+            date: `${curYM}-05`,
+            title: '庭全体の枯れ枝チェック',
+            category: 'prune',
+            plantId: '',
+            memo: '風で折れていた細い小枝をカット。来春に向けて道具の手入れも完了。',
+            photos: []
+          }
+        ];
+
+        const tasks = [
+          {
+            id: 't_cur_1',
+            month: curYM,
+            dueDate: `${curYM}-29`,
+            title: 'つるバラの寒肥を入れる',
+            category: 'fert',
+            plantId: 'p_rose',
+            memo: '昨年より少し早めに堆肥と有機肥料を用意する。',
+            done: false
+          },
+          {
+            id: 't_cur_2',
+            month: curYM,
+            dueDate: `${curYM}-30`,
+            title: '鉢植えの霜よけカバー確認',
+            category: 'other',
+            plantId: 'p_olive',
+            memo: '冷え込みが強い夜は軒下へ移動できるように整える。',
+            done: false
+          },
+          {
+            id: 't_next_1',
+            month: nextMonthYM(curY, curM),
+            dueDate: '',
+            title: 'つるバラの冬剪定・誘引',
+            category: 'prune',
+            plantId: 'p_rose',
+            memo: '昨年の1月作業を参考に、花芽を残して誘引。',
+            done: false
+          }
+        ];
+
+        return {
+          plants,
+          logs,
+          tasks,
+          categories: cloneDefaultCategories(),
+          places: [...DEFAULT_PLACES],
+          placeColors: { ...DEFAULT_PLACE_COLORS },
+          isSample: true
+        };
+      }
+
+      function nextMonthYM(y, m) {
+        if (m === 12) return toYearMonth(y + 1, 1);
+        return toYearMonth(y, m + 1);
+      }
+
+      function loadStateData() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.plants) && Array.isArray(parsed.logs) && Array.isArray(parsed.tasks)) {
+              return ensureMasters(parsed);
+            }
+          }
+        } catch (e) {
+          // ignore storage errors
+        }
+        return createSampleData();
+      }
+
+      function saveStateData() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+          return true;
+        } catch (e) {
+          showToast('容量の上限に近づいたため保存できませんでした。写真を減らしてください。');
+          return false;
+        }
+      }
+
+      // App State
+      const now = new Date();
+      let data = loadStateData();
+      let ui = {
+        tab: 'monthly',
+        year: now.getFullYear(),
+        month: now.getMonth() + 1,
+        logSearch: '',
+        logCategory: 'all',
+        logYearFilter: 'all',
+        taskStatus: 'open', // open | done | all
+        plantSearch: '',
+        plantPlace: 'all'
+      };
+
+      // Update header subtitle
+      document.getElementById('headerDateLabel').textContent =
+        `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日`;
+
+      // Toast
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+      }
+
+      // Image compression (safe for iPhone photos & localStorage)
+      function compressImage(file, maxSize = 900, quality = 0.72) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('read failed'));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('image failed'));
+            img.onload = () => {
+              let w = img.width;
+              let h = img.height;
+              if (w > maxSize || h > maxSize) {
+                if (w >= h) {
+                  h = Math.round((h * maxSize) / w);
+                  w = maxSize;
+                } else {
+                  w = Math.round((w * maxSize) / h);
+                  h = maxSize;
+                }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              try {
+                resolve(canvas.toDataURL('image/jpeg', quality));
+              } catch (err) {
+                reject(err);
+              }
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function getPlantName(id) {
+        if (!id) return '';
+        const p = data.plants.find(x => x.id === id);
+        return p ? p.name : '';
+      }
+
+      // Rendering helpers
+      function renderCategoryBadge(catId) {
+        const c = getCategory(catId);
+        const pal = getPalette(c.color);
+        return `<span class="badge" style="background:${pal.bg}; color:${pal.fg};">${escapeHtml(c.label)}</span>`;
+      }
+
+      function renderPlantPlaceholderSvg(seed) {
+        const colors = ['#2f5e41', '#4c7a56', '#b8663a', '#557d7a', '#6b7d3b'];
+        const color = colors[Math.abs(seed.split('').reduce((a, b) => a + b.charCodeAt(0), 0)) % colors.length];
+        return `
+          <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.8">
+            <path d="M12 22v-9"></path>
+            <path d="M12 13C12 8 15 4 20 4c0 5-4 9-8 9Z"></path>
+            <path d="M12 13C12 9 9 6 5 6c0 4 3 7 7 7Z"></path>
+            <path d="M7 22h10"></path>
+          </svg>
+        `;
+      }
+
+      function renderPhotoStrip(photos) {
+        if (!photos || !photos.length) return '';
+        return `<div class="photo-strip">${photos.map(src =>
+          `<img class="photo-thumb" src="${src}" alt="作業写真" data-lightbox="${escapeHtml(src)}" />`
+        ).join('')}</div>`;
+      }
+
+      function renderTaskCard(task) {
+        const plantName = getPlantName(task.plantId);
+        return `
+          <div class="item-card">
+            <div class="item-top">
+              <button class="check-btn ${task.done ? 'checked' : ''}" data-action="toggle-task" data-id="${task.id}" aria-label="${task.done ? '未完了に戻す' : '完了にする'}">
+                ${task.done ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' : ''}
+              </button>
+              <div class="item-body">
+                <div class="item-title ${task.done ? 'done' : ''}">${escapeHtml(task.title)}</div>
+                <div class="item-meta">
+                  ${renderCategoryBadge(task.category)}
+                  ${task.dueDate ? `<span>目標: ${formatMonthDay(task.dueDate)}</span>` : `<span>${Number(task.month.slice(5, 7))}月中</span>`}
+                  ${plantName ? `<span class="badge badge-plant">${escapeHtml(plantName)}</span>` : ''}
+                </div>
+                ${task.memo ? `<div class="item-memo">${escapeHtml(task.memo)}</div>` : ''}
+              </div>
+            </div>
+            <div class="item-actions">
+              ${!task.done ? `<button class="ghost-btn" data-action="complete-and-log" data-id="${task.id}">記録して完了</button>` : ''}
+              <button class="ghost-btn" data-action="edit-task" data-id="${task.id}">編集</button>
+              <button class="ghost-btn danger" data-action="delete-task" data-id="${task.id}">削除</button>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderLogCard(log, options = {}) {
+        const plantName = getPlantName(log.plantId);
+        const dateLabel = options.shortDate ? formatMonthDay(log.date) : formatJPDate(log.date);
+        return `
+          <div class="item-card">
+            <div class="item-top">
+              <div class="item-body">
+                <div class="item-title">${escapeHtml(log.title)}</div>
+                <div class="item-meta">
+                  <span style="font-weight:600;">${escapeHtml(dateLabel)}</span>
+                  ${renderCategoryBadge(log.category)}
+                  ${plantName ? `<span class="badge badge-plant">${escapeHtml(plantName)}</span>` : ''}
+                </div>
+                ${log.memo ? `<div class="item-memo">${escapeHtml(log.memo)}</div>` : ''}
+                ${renderPhotoStrip(log.photos)}
+              </div>
+            </div>
+            <div class="item-actions">
+              ${options.showCopyToCurrent ? `<button class="small-btn accent" data-action="copy-log-to-task" data-id="${log.id}">+ ${ui.month}月の予定にコピー</button>` : ''}
+              <button class="ghost-btn" data-action="edit-log" data-id="${log.id}">編集</button>
+              <button class="ghost-btn danger" data-action="delete-log" data-id="${log.id}">削除</button>
+            </div>
+          </div>
+        `;
+      }
+
+      // Views
+      function renderMonthlyView() {
+        const curYM = toYearMonth(ui.year, ui.month);
+        const lastYear = ui.year - 1;
+        const lastYearYM = toYearMonth(lastYear, ui.month);
+        const isCurrentMonth = ui.year === now.getFullYear() && ui.month === now.getMonth() + 1;
+
+        const monthTasks = data.tasks
+          .filter(t => t.month === curYM)
+          .sort((a, b) => Number(a.done) - Number(b.done) || (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
+        const openTaskCount = monthTasks.filter(t => !t.done).length;
+
+        const monthLogs = data.logs
+          .filter(l => getYearMonthFromDate(l.date) === curYM)
+          .sort((a, b) => b.date.localeCompare(a.date));
+
+        const lastYearLogs = data.logs
+          .filter(l => getYearMonthFromDate(l.date) === lastYearYM)
+          .sort((a, b) => a.date.localeCompare(b.date));
+
+        return `
+          <div class="month-bar">
+            <button class="icon-btn" data-action="prev-month" aria-label="前の月">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <div class="month-title-wrap">
+              <div class="month-label">${ui.year}年 ${ui.month}月</div>
+              ${!isCurrentMonth ? `<button class="today-pill" data-action="jump-today">今月</button>` : ''}
+            </div>
+            <button class="icon-btn" data-action="next-month" aria-label="次の月">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+          </div>
+
+          <div class="stats-row">
+            <div class="stat-card">
+              <div class="stat-num">${openTaskCount}</div>
+              <div class="stat-label">残りの予定</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-num">${monthLogs.length}</div>
+              <div class="stat-label">今月の記録</div>
+            </div>
+            <div class="stat-card accent">
+              <div class="stat-num">${lastYearLogs.length}</div>
+              <div class="stat-label">昨年${ui.month}月の記録</div>
+            </div>
+          </div>
+
+          <section class="section-card last-year">
+            <div class="section-head">
+              <h2 class="section-title">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                  <path d="M3 3v5h5"></path>
+                  <path d="M12 7v5l3 2"></path>
+                </svg>
+                昨年同月の作業（${lastYear}年${ui.month}月）
+              </h2>
+              ${lastYearLogs.length ? `<button class="small-btn accent" data-action="copy-all-last-year">まとめて予定へ</button>` : ''}
+            </div>
+            <div class="section-sub">去年の同じ時期にやった作業です。今年の予定へ1タップでコピーできます。</div>
+            ${lastYearLogs.length
+              ? `<div class="item-list">${lastYearLogs.map(l => renderLogCard(l, { shortDate: true, showCopyToCurrent: true })).join('')}</div>`
+              : `<div class="empty-state" style="color:#8f5e42;">${lastYear}年${ui.month}月の作業記録はまだありません。</div>`
+            }
+          </section>
+
+          <section class="section-card">
+            <div class="section-head">
+              <h2 class="section-title">${ui.month}月の作業予定</h2>
+              <button class="small-btn primary" data-action="open-add-task" data-month="${curYM}">+ 予定を追加</button>
+            </div>
+            ${monthTasks.length
+              ? `<div class="item-list">${monthTasks.map(renderTaskCard).join('')}</div>`
+              : `<div class="empty-state">この月の作業予定はまだ登録されていません。</div>`
+            }
+          </section>
+
+          <section class="section-card">
+            <div class="section-head">
+              <h2 class="section-title">${ui.month}月の作業記録</h2>
+              <button class="small-btn" data-action="open-add-log" data-month="${curYM}">+ 記録する</button>
+            </div>
+            ${monthLogs.length
+              ? `<div class="item-list">${monthLogs.map(l => renderLogCard(l, { shortDate: true })).join('')}</div>`
+              : `<div class="empty-state">この月の作業記録はまだありません。</div>`
+            }
+          </section>
+        `;
+      }
+
+      function renderLogsView() {
+        const years = Array.from(new Set(data.logs.map(l => l.date.slice(0, 4)))).sort((a, b) => b.localeCompare(a));
+        const q = ui.logSearch.trim().toLowerCase();
+
+        const filtered = data.logs
+          .filter(l => {
+            if (ui.logYearFilter !== 'all' && !l.date.startsWith(ui.logYearFilter)) return false;
+            if (ui.logCategory !== 'all' && l.category !== ui.logCategory) return false;
+            if (q) {
+              const pName = getPlantName(l.plantId).toLowerCase();
+              if (!l.title.toLowerCase().includes(q) && !(l.memo || '').toLowerCase().includes(q) && !pName.includes(q)) return false;
+            }
+            return true;
+          })
+          .sort((a, b) => b.date.localeCompare(a.date));
+
+        // Group by YYYY-MM
+        const groups = new Map();
+        filtered.forEach(l => {
+          const ym = getYearMonthFromDate(l.date);
+          if (!groups.has(ym)) groups.set(ym, []);
+          groups.get(ym).push(l);
+        });
+
+        let listHtml = '';
+        if (!filtered.length) {
+          listHtml = `<div class="section-card"><div class="empty-state">条件に一致する作業記録はありません。</div></div>`;
+        } else {
+          for (const [ym, items] of groups.entries()) {
+            const [y, m] = ym.split('-');
+            listHtml += `
+              <div class="group-header">
+                <span>${Number(y)}年${Number(m)}月</span>
+                <span style="color:var(--text-muted); font-weight:500;">${items.length}件</span>
+              </div>
+              <div class="item-list">${items.map(l => renderLogCard(l)).join('')}</div>
+            `;
+          }
+        }
+
+        return `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <h2 style="margin:0; font-size:17px;">作業記録</h2>
+            <button class="small-btn primary" data-action="open-add-log">+ 写真・作業を記録</button>
+          </div>
+
+          <input class="search-input" type="search" id="logSearchInput" placeholder="作業名・メモ・植物名で検索" value="${escapeHtml(ui.logSearch)}" />
+
+          <div class="filter-row">
+            <button class="chip ${ui.logYearFilter === 'all' ? 'active' : ''}" data-action="filter-log-year" data-value="all">全期間</button>
+            ${years.map(y => `<button class="chip ${ui.logYearFilter === y ? 'active' : ''}" data-action="filter-log-year" data-value="${y}">${y}年</button>`).join('')}
+          </div>
+
+          <div class="filter-row">
+            <button class="chip ${ui.logCategory === 'all' ? 'active' : ''}" data-action="filter-log-cat" data-value="all">すべて</button>
+            ${data.categories.map(c => `<button class="chip ${ui.logCategory === c.id ? 'active' : ''}" data-action="filter-log-cat" data-value="${escapeHtml(c.id)}">${escapeHtml(c.label)}</button>`).join('')}
+            <button class="chip" data-action="open-master" data-master-tab="categories" style="border-style:dashed; color:var(--primary);">＋編集</button>
+          </div>
+
+          ${listHtml}
+        `;
+      }
+
+      function renderTasksView() {
+        const filtered = data.tasks
+          .filter(t => {
+            if (ui.taskStatus === 'open') return !t.done;
+            if (ui.taskStatus === 'done') return t.done;
+            return true;
+          })
+          .sort((a, b) => a.month.localeCompare(b.month) || Number(a.done) - Number(b.done) || (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
+
+        const groups = new Map();
+        filtered.forEach(t => {
+          if (!groups.has(t.month)) groups.set(t.month, []);
+          groups.get(t.month).push(t);
+        });
+
+        let listHtml = '';
+        if (!filtered.length) {
+          listHtml = `<div class="section-card"><div class="empty-state">表示できる作業予定はありません。</div></div>`;
+        } else {
+          for (const [ym, items] of groups.entries()) {
+            const [y, m] = ym.split('-');
+            listHtml += `
+              <div class="group-header">
+                <span>${Number(y)}年${Number(m)}月の予定</span>
+                <span style="color:var(--text-muted); font-weight:500;">${items.length}件</span>
+              </div>
+              <div class="item-list">${items.map(renderTaskCard).join('')}</div>
+            `;
+          }
+        }
+
+        return `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <h2 style="margin:0; font-size:17px;">作業予定リスト</h2>
+            <button class="small-btn primary" data-action="open-add-task" data-month="${toYearMonth(ui.year, ui.month)}">+ 予定を追加</button>
+          </div>
+
+          <div class="filter-row">
+            <button class="chip ${ui.taskStatus === 'open' ? 'active' : ''}" data-action="filter-task-status" data-value="open">未完了</button>
+            <button class="chip ${ui.taskStatus === 'done' ? 'active' : ''}" data-action="filter-task-status" data-value="done">完了済み</button>
+            <button class="chip ${ui.taskStatus === 'all' ? 'active' : ''}" data-action="filter-task-status" data-value="all">すべて</button>
+          </div>
+
+          ${listHtml}
+        `;
+      }
+
+      function renderPlantsView() {
+        const q = ui.plantSearch.trim().toLowerCase();
+        const filtered = data.plants.filter(p => {
+          if (ui.plantPlace !== 'all' && p.place !== ui.plantPlace) return false;
+          if (q && !p.name.toLowerCase().includes(q) && !(p.variety || '').toLowerCase().includes(q) && !(p.notes || '').toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        const places = Array.from(new Set([...data.places, ...data.plants.map(p => p.place).filter(Boolean)]));
+
+        return `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <h2 style="margin:0; font-size:17px;">植物リスト（${data.plants.length}）</h2>
+            <button class="small-btn primary" data-action="open-add-plant">+ 植物を登録</button>
+          </div>
+
+          <input class="search-input" type="search" id="plantSearchInput" placeholder="植物名・品種・メモで検索" value="${escapeHtml(ui.plantSearch)}" />
+
+          <div class="filter-row">
+            <button class="chip ${ui.plantPlace === 'all' ? 'active' : ''}" data-action="filter-plant-place" data-value="all">すべて</button>
+            ${places.map(pl => `<button class="chip ${ui.plantPlace === pl ? 'active' : ''}" data-action="filter-plant-place" data-value="${escapeHtml(pl)}">${escapeHtml(pl)}</button>`).join('')}
+            <button class="chip" data-action="open-master" data-master-tab="places" style="border-style:dashed; color:var(--primary);">＋編集</button>
+          </div>
+
+          ${filtered.length ? `
+            <div class="plant-grid">
+              ${filtered.map(p => {
+                const logCount = data.logs.filter(l => l.plantId === p.id).length;
+                const taskCount = data.tasks.filter(t => t.plantId === p.id && !t.done).length;
+                return `
+                  <div class="plant-card" data-action="open-plant-detail" data-id="${p.id}">
+                    <div class="plant-cover">
+                      ${p.photo ? `<img src="${p.photo}" alt="${escapeHtml(p.name)}" />` : renderPlantPlaceholderSvg(p.id)}
+                    </div>
+                    <div class="plant-info">
+                      <div class="plant-name">${escapeHtml(p.name)}</div>
+                      <div class="plant-sub" style="display:flex; flex-wrap:wrap; align-items:center; gap:4px;">${renderPlaceBadge(p.place)}${p.variety ? `<span>${escapeHtml(p.variety)}</span>` : ''}</div>
+                      <div class="plant-counts">記録 ${logCount}件 ／ 予定 ${taskCount}件</div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : `
+            <div class="section-card"><div class="empty-state">該当する植物が見つかりませんでした。</div></div>
+          `}
+        `;
+      }
+
+      function renderApp() {
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === ui.tab);
+        });
+
+        const main = document.getElementById('mainView');
+        if (ui.tab === 'monthly') main.innerHTML = renderMonthlyView();
+        else if (ui.tab === 'logs') main.innerHTML = renderLogsView();
+        else if (ui.tab === 'tasks') main.innerHTML = renderTasksView();
+        else if (ui.tab === 'plants') main.innerHTML = renderPlantsView();
+
+        // Bind search inputs without losing focus on re-render if needed
+        const logSearch = document.getElementById('logSearchInput');
+        if (logSearch) {
+          logSearch.addEventListener('input', e => {
+            ui.logSearch = e.target.value;
+            const pos = e.target.selectionStart;
+            renderApp();
+            const next = document.getElementById('logSearchInput');
+            if (next) { next.focus(); next.setSelectionRange(pos, pos); }
+          });
+        }
+        const plantSearch = document.getElementById('plantSearchInput');
+        if (plantSearch) {
+          plantSearch.addEventListener('input', e => {
+            ui.plantSearch = e.target.value;
+            const pos = e.target.selectionStart;
+            renderApp();
+            const next = document.getElementById('plantSearchInput');
+            if (next) { next.focus(); next.setSelectionRange(pos, pos); }
+          });
+        }
+      }
+
+      // Modals
+      function closeModal() {
+        const root = document.getElementById('modalRoot');
+        root.classList.add('hidden');
+        root.innerHTML = '';
+      }
+
+      function showModal(html) {
+        const root = document.getElementById('modalRoot');
+        root.innerHTML = `<div class="modal-backdrop" id="modalBackdrop">${html}</div>`;
+        root.classList.remove('hidden');
+        document.getElementById('modalBackdrop').addEventListener('click', e => {
+          if (e.target.id === 'modalBackdrop') closeModal();
+        });
+      }
+
+      function showConfirmModal(title, message, confirmLabel, onConfirm) {
+        showModal(`
+          <div class="modal-sheet">
+            <div class="modal-header">
+              <h3 class="modal-title">${escapeHtml(title)}</h3>
+              <button class="icon-btn" id="closeModalBtn" aria-label="閉じる">✕</button>
+            </div>
+            <div class="modal-body">
+              <p style="margin:0; font-size:14.5px; color:var(--text);">${escapeHtml(message)}</p>
+            </div>
+            <div class="modal-footer">
+              <button class="btn-block" id="cancelConfirmBtn">キャンセル</button>
+              <button class="btn-block danger" id="okConfirmBtn">${escapeHtml(confirmLabel)}</button>
+            </div>
+          </div>
+        `);
+        document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+        document.getElementById('cancelConfirmBtn').addEventListener('click', closeModal);
+        document.getElementById('okConfirmBtn').addEventListener('click', () => {
+          closeModal();
+          onConfirm();
+        });
+      }
+
+      function openLogModal(opts = {}) {
+        const editing = opts.log || null;
+        const defaultDate = editing ? editing.date : (opts.date || (opts.month ? `${opts.month}-01` : todayISO()));
+        const defaultPlantId = editing ? editing.plantId : (opts.plantId || '');
+        const defaultTitle = editing ? editing.title : (opts.title || '');
+        const fallbackCat = (data.categories[0] && data.categories[0].id) || '';
+        const defaultCat = editing ? editing.category : (opts.category || fallbackCat);
+        const defaultMemo = editing ? (editing.memo || '') : (opts.memo || '');
+        let photos = editing ? [...(editing.photos || [])] : [];
+
+        function renderPhotoPreviews() {
+          const wrap = document.getElementById('logPhotoPreview');
+          if (!wrap) return;
+          wrap.innerHTML = photos.map((src, idx) => `
+            <div class="preview-wrap">
+              <img class="photo-thumb" src="${src}" alt="プレビュー" />
+              <button type="button" class="preview-remove" data-remove-idx="${idx}" aria-label="削除">×</button>
+            </div>
+          `).join('');
+          wrap.querySelectorAll('[data-remove-idx]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              photos.splice(Number(btn.dataset.removeIdx), 1);
+              renderPhotoPreviews();
+            });
+          });
+        }
+
+        showModal(`
+          <div class="modal-sheet">
+            <div class="modal-header">
+              <h3 class="modal-title">${editing ? '作業記録を編集' : '作業を記録'}</h3>
+              <button class="icon-btn" id="closeModalBtn" aria-label="閉じる">✕</button>
+            </div>
+            <div class="modal-body">
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="logDate">作業日</label>
+                  <input class="form-control" type="date" id="logDate" value="${escapeHtml(defaultDate)}" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="logCat">カテゴリ</label>
+                  <select class="form-control" id="logCat">
+                    ${data.categories.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === defaultCat ? 'selected' : ''}>${escapeHtml(c.label)}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="logTitle">作業内容</label>
+                <input class="form-control" type="text" id="logTitle" placeholder="例：つるバラの剪定・誘引" value="${escapeHtml(defaultTitle)}" />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="logPlant">対象の植物（任意）</label>
+                <select class="form-control" id="logPlant">
+                  <option value="">指定なし</option>
+                  ${data.plants.map(p => `<option value="${p.id}" ${p.id === defaultPlantId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">写真（カメラ・写真ライブラリ）</label>
+                <label class="upload-box" for="logPhotoInput">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                    <circle cx="12" cy="13" r="4"></circle>
+                  </svg>
+                  <span>写真を追加（複数可）</span>
+                </label>
+                <input type="file" id="logPhotoInput" accept="image/*" multiple class="hidden" />
+                <div class="photo-strip" id="logPhotoPreview"></div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="logMemo">メモ（様子・反省点など）</label>
+                <textarea class="form-control" id="logMemo" placeholder="気づいたことや来年の自分へのメモを残しておくと便利です">${escapeHtml(defaultMemo)}</textarea>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button class="btn-block" id="cancelModalBtn">キャンセル</button>
+              <button class="btn-block primary" id="saveLogBtn">${editing ? '更新する' : '記録を保存'}</button>
+            </div>
+          </div>
+        `);
+
+        renderPhotoPreviews();
+
+        document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+        document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+
+        document.getElementById('logPhotoInput').addEventListener('change', async e => {
+          const files = Array.from(e.target.files || []);
+          if (!files.length) return;
+          for (const f of files.slice(0, 6)) {
+            try {
+              const compressed = await compressImage(f, 880, 0.72);
+              photos.push(compressed);
+            } catch (err) {
+              showToast('一部の写真を読み込めませんでした');
+            }
+          }
+          renderPhotoPreviews();
+          e.target.value = '';
+        });
+
+        document.getElementById('saveLogBtn').addEventListener('click', () => {
+          const date = document.getElementById('logDate').value || todayISO();
+          const title = document.getElementById('logTitle').value.trim();
+          const category = document.getElementById('logCat').value;
+          const plantId = document.getElementById('logPlant').value;
+          const memo = document.getElementById('logMemo').value.trim();
+
+          if (!title) {
+            showToast('作業内容を入力してください');
+            return;
+          }
+
+          if (editing) {
+            editing.date = date;
+            editing.title = title;
+            editing.category = category;
+            editing.plantId = plantId;
+            editing.memo = memo;
+            editing.photos = photos;
+          } else {
+            data.logs.push({
+              id: uid('l'),
+              date,
+              title,
+              category,
+              plantId,
+              memo,
+              photos
+            });
+          }
+
+          if (opts.completeTaskId) {
+            const task = data.tasks.find(t => t.id === opts.completeTaskId);
+            if (task) task.done = true;
+          }
+
+          if (saveStateData()) {
+            closeModal();
+            renderApp();
+            showToast(editing ? '作業記録を更新しました' : '作業記録を保存しました');
+          }
+        });
+      }
+
+      function openTaskModal(opts = {}) {
+        const editing = opts.task || null;
+        const defaultMonth = editing ? editing.month : (opts.month || toYearMonth(ui.year, ui.month));
+        const defaultDue = editing ? (editing.dueDate || '') : '';
+        const defaultTitle = editing ? editing.title : (opts.title || '');
+        const fallbackCat = (data.categories[0] && data.categories[0].id) || '';
+        const defaultCat = editing ? editing.category : (opts.category || fallbackCat);
+        const defaultPlantId = editing ? editing.plantId : (opts.plantId || '');
+        const defaultMemo = editing ? (editing.memo || '') : (opts.memo || '');
+
+        showModal(`
+          <div class="modal-sheet">
+            <div class="modal-header">
+              <h3 class="modal-title">${editing ? '作業予定を編集' : '作業予定を追加'}</h3>
+              <button class="icon-btn" id="closeModalBtn" aria-label="閉じる">✕</button>
+            </div>
+            <div class="modal-body">
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="taskMonth">予定月</label>
+                  <input class="form-control" type="month" id="taskMonth" value="${escapeHtml(defaultMonth)}" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="taskDue">目標日（任意）</label>
+                  <input class="form-control" type="date" id="taskDue" value="${escapeHtml(defaultDue)}" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="taskTitle">予定の内容</label>
+                <input class="form-control" type="text" id="taskTitle" placeholder="例：寒肥を株元に入れる" value="${escapeHtml(defaultTitle)}" />
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="taskCat">カテゴリ</label>
+                  <select class="form-control" id="taskCat">
+                    ${data.categories.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === defaultCat ? 'selected' : ''}>${escapeHtml(c.label)}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="taskPlant">対象の植物（任意）</label>
+                  <select class="form-control" id="taskPlant">
+                    <option value="">指定なし</option>
+                    ${data.plants.map(p => `<option value="${p.id}" ${p.id === defaultPlantId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="taskMemo">メモ</label>
+                <textarea class="form-control" id="taskMemo" placeholder="準備する肥料や注意点など">${escapeHtml(defaultMemo)}</textarea>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button class="btn-block" id="cancelModalBtn">キャンセル</button>
+              <button class="btn-block primary" id="saveTaskBtn">${editing ? '更新する' : '予定を追加'}</button>
+            </div>
+          </div>
+        `);
+
+        document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+        document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+
+        document.getElementById('saveTaskBtn').addEventListener('click', () => {
+          const title = document.getElementById('taskTitle').value.trim();
+          const dueDate = document.getElementById('taskDue').value;
+          const month = dueDate ? getYearMonthFromDate(dueDate) : (document.getElementById('taskMonth').value || toYearMonth(ui.year, ui.month));
+          const category = document.getElementById('taskCat').value;
+          const plantId = document.getElementById('taskPlant').value;
+          const memo = document.getElementById('taskMemo').value.trim();
+
+          if (!title) {
+            showToast('予定の内容を入力してください');
+            return;
+          }
+
+          if (editing) {
+            editing.title = title;
+            editing.month = month;
+            editing.dueDate = dueDate;
+            editing.category = category;
+            editing.plantId = plantId;
+            editing.memo = memo;
+          } else {
+            data.tasks.push({
+              id: uid('t'),
+              month,
+              dueDate,
+              title,
+              category,
+              plantId,
+              memo,
+              done: false
+            });
+          }
+
+          saveStateData();
+          closeModal();
+          renderApp();
+          showToast(editing ? '予定を更新しました' : '作業予定を追加しました');
+        });
+      }
+
+      function openPlantModal(plant = null) {
+        let photo = plant ? (plant.photo || '') : '';
+
+        function renderPreview() {
+          const box = document.getElementById('plantPhotoPreview');
+          if (!box) return;
+          box.innerHTML = photo ? `
+            <div class="preview-wrap">
+              <img class="photo-thumb" src="${photo}" alt="植物写真" style="width:92px; height:92px;" />
+              <button type="button" class="preview-remove" id="removePlantPhotoBtn" aria-label="写真を外す">×</button>
+            </div>
+          ` : '';
+          const rm = document.getElementById('removePlantPhotoBtn');
+          if (rm) rm.addEventListener('click', () => { photo = ''; renderPreview(); });
+        }
+
+        showModal(`
+          <div class="modal-sheet">
+            <div class="modal-header">
+              <h3 class="modal-title">${plant ? '植物を編集' : '植物を登録'}</h3>
+              <button class="icon-btn" id="closeModalBtn" aria-label="閉じる">✕</button>
+            </div>
+            <div class="modal-body">
+              <div class="form-group">
+                <label class="form-label" for="plantName">植物名</label>
+                <input class="form-control" type="text" id="plantName" placeholder="例：オリーブ（ルッカ）" value="${escapeHtml(plant ? plant.name : '')}" />
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="plantVariety">品種・タイプ</label>
+                  <input class="form-control" type="text" id="plantVariety" placeholder="例：常緑高木" value="${escapeHtml(plant ? (plant.variety || '') : '')}" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="plantPlace">育てている場所</label>
+                  <select class="form-control" id="plantPlace">
+                    ${(() => {
+                      const opts = Array.from(new Set([...data.places, ...(plant && plant.place ? [plant.place] : [])]));
+                      const cur = plant ? (plant.place || '') : (opts[0] || '');
+                      return `<option value="">未設定</option>` + opts.map(pl => `<option value="${escapeHtml(pl)}" ${cur === pl ? 'selected' : ''}>${escapeHtml(pl)}</option>`).join('');
+                    })()}
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="plantAcquired">お迎え日（任意）</label>
+                <input class="form-control" type="date" id="plantAcquired" value="${escapeHtml(plant ? (plant.acquiredDate || '') : '')}" />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">写真（任意）</label>
+                <label class="upload-box" for="plantPhotoInput">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                    <circle cx="12" cy="13" r="4"></circle>
+                  </svg>
+                  <span>写真をアップロード</span>
+                </label>
+                <input type="file" id="plantPhotoInput" accept="image/*" class="hidden" />
+                <div style="margin-top:6px;" id="plantPhotoPreview"></div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="plantNotes">育て方メモ</label>
+                <textarea class="form-control" id="plantNotes" placeholder="水やりの頻度、剪定時期、日当たりなど">${escapeHtml(plant ? (plant.notes || '') : '')}</textarea>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button class="btn-block" id="cancelModalBtn">キャンセル</button>
+              <button class="btn-block primary" id="savePlantBtn">${plant ? '更新する' : '登録する'}</button>
+            </div>
+          </div>
+        `);
+
+        renderPreview();
+        document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+        document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+
+        document.getElementById('plantPhotoInput').addEventListener('change', async e => {
+          const f = (e.target.files || [])[0];
+          if (!f) return;
+          try {
+            photo = await compressImage(f, 700, 0.72);
+            renderPreview();
+          } catch (err) {
+            showToast('写真を読み込めませんでした');
+          }
+          e.target.value = '';
+        });
+
+        document.getElementById('savePlantBtn').addEventListener('click', () => {
+          const name = document.getElementById('plantName').value.trim();
+          const variety = document.getElementById('plantVariety').value.trim();
+          const place = document.getElementById('plantPlace').value;
+          const acquiredDate = document.getElementById('plantAcquired').value;
+          const notes = document.getElementById('plantNotes').value.trim();
+
+          if (!name) {
+            showToast('植物名を入力してください');
+            return;
+          }
+
+          if (plant) {
+            plant.name = name;
+            plant.variety = variety;
+            plant.place = place;
+            plant.acquiredDate = acquiredDate;
+            plant.notes = notes;
+            plant.photo = photo;
+          } else {
+            data.plants.push({
+              id: uid('p'),
+              name,
+              variety,
+              place,
+              acquiredDate,
+              notes,
+              photo
+            });
+          }
+
+          if (saveStateData()) {
+            closeModal();
+            renderApp();
+            showToast(plant ? '植物情報を更新しました' : '植物を登録しました');
+          }
+        });
+      }
+
+      function openPlantDetail(plantId) {
+        const plant = data.plants.find(p => p.id === plantId);
+        if (!plant) return;
+
+        const logs = data.logs.filter(l => l.plantId === plantId).sort((a, b) => b.date.localeCompare(a.date));
+        const tasks = data.tasks.filter(t => t.plantId === plantId && !t.done).sort((a, b) => a.month.localeCompare(b.month));
+
+        showModal(`
+          <div class="modal-sheet">
+            <div class="modal-header">
+              <h3 class="modal-title">${escapeHtml(plant.name)}</h3>
+              <button class="icon-btn" id="closeModalBtn" aria-label="閉じる">✕</button>
+            </div>
+            <div class="modal-body">
+              <div style="border-radius:14px; overflow:hidden; height:150px; background:linear-gradient(135deg,#e5efe7,#eff3e8); display:flex; align-items:center; justify-content:center;">
+                ${plant.photo ? `<img src="${plant.photo}" alt="${escapeHtml(plant.name)}" style="width:100%; height:100%; object-fit:cover; cursor:pointer;" data-lightbox="${escapeHtml(plant.photo)}" />` : renderPlantPlaceholderSvg(plant.id)}
+              </div>
+
+              <div class="item-meta" style="font-size:13px;">
+                ${renderPlaceBadge(plant.place)}
+                ${plant.variety ? `<span>品種: ${escapeHtml(plant.variety)}</span>` : ''}
+                ${plant.acquiredDate ? `<span>お迎え: ${formatJPDate(plant.acquiredDate)}</span>` : ''}
+              </div>
+
+              ${plant.notes ? `<div style="font-size:13.5px; background:var(--surface-muted); padding:10px 12px; border-radius:12px; white-space:pre-wrap;">${escapeHtml(plant.notes)}</div>` : ''}
+
+              <div style="display:flex; gap:8px;">
+                <button class="small-btn primary" style="flex:1; justify-content:center; padding:9px;" id="plantAddLogBtn">+ 作業を記録</button>
+                <button class="small-btn" style="flex:1; justify-content:center; padding:9px;" id="plantAddTaskBtn">+ 予定を追加</button>
+              </div>
+
+              <div class="divider"></div>
+              <div style="font-size:14px; font-weight:700;">未完了の予定（${tasks.length}件）</div>
+              ${tasks.length ? `<div class="item-list">${tasks.map(t => `
+                <div class="item-card" style="padding:9px 11px;">
+                  <div class="item-title" style="font-size:14px;">${escapeHtml(t.title)}</div>
+                  <div class="item-meta">${renderCategoryBadge(t.category)} <span>${Number(t.month.slice(0,4))}年${Number(t.month.slice(5,7))}月</span></div>
+                </div>
+              `).join('')}</div>` : `<div style="font-size:12.5px; color:var(--text-muted);">未完了の予定はありません。</div>`}
+
+              <div style="font-size:14px; font-weight:700; margin-top:4px;">作業履歴（${logs.length}件）</div>
+              ${logs.length ? `<div class="item-list">${logs.map(l => `
+                <div class="item-card" style="padding:9px 11px;">
+                  <div class="item-title" style="font-size:14px;">${escapeHtml(l.title)}</div>
+                  <div class="item-meta"><span>${formatJPDate(l.date)}</span> ${renderCategoryBadge(l.category)}</div>
+                  ${l.memo ? `<div class="item-memo">${escapeHtml(l.memo)}</div>` : ''}
+                  ${renderPhotoStrip(l.photos)}
+                </div>
+              `).join('')}</div>` : `<div style="font-size:12.5px; color:var(--text-muted);">まだ作業記録がありません。</div>`}
+            </div>
+            <div class="modal-footer">
+              <button class="btn-block danger" id="deletePlantBtn">削除</button>
+              <button class="btn-block primary" id="editPlantBtn">編集</button>
+            </div>
+          </div>
+        `);
+
+        document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+        document.getElementById('editPlantBtn').addEventListener('click', () => openPlantModal(plant));
+        document.getElementById('plantAddLogBtn').addEventListener('click', () => openLogModal({ plantId: plant.id }));
+        document.getElementById('plantAddTaskBtn').addEventListener('click', () => openTaskModal({ plantId: plant.id }));
+        document.getElementById('deletePlantBtn').addEventListener('click', () => {
+          showConfirmModal('植物を削除', `「${plant.name}」を植物リストから削除しますか？（関連する作業記録は残ります）`, '削除する', () => {
+            data.plants = data.plants.filter(p => p.id !== plant.id);
+            data.logs.forEach(l => { if (l.plantId === plant.id) l.plantId = ''; });
+            data.tasks.forEach(t => { if (t.plantId === plant.id) t.plantId = ''; });
+            saveStateData();
+            renderApp();
+            showToast('植物を削除しました');
+          });
+        });
+      }
+
+      function openMasterModal(initialTab = 'categories') {
+        let activeTab = initialTab;
+        let selectedColor = 'plant';
+        let selectedPlaceColor = 'plant';
+        let editingCatId = null;
+        let editingPlaceIndex = null;
+
+        function renderMaster() {
+          const catContent = `
+            <div class="form-group">
+              <div class="form-label">新しいカテゴリを追加</div>
+              <div class="master-add-row">
+                <input class="form-control" type="text" id="newCatInput" placeholder="例：誘引、寒さ対策、収穫" style="flex:1;" />
+                <button class="small-btn primary" id="addCatBtn" style="padding:10px 14px;">追加</button>
+              </div>
+              <div class="swatch-row" style="margin-top:4px;">
+                <span style="font-size:11.5px; color:var(--text-muted);">色:</span>
+                ${CAT_PALETTES.map(p => `<button type="button" class="swatch-btn ${selectedColor === p.key ? 'active' : ''}" data-color="${p.key}" style="background:${p.bg}; border-color:${selectedColor === p.key ? p.fg : '#dce2d2'};" aria-label="${p.key}"></button>`).join('')}
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="master-list">
+              ${data.categories.map(c => {
+                const pal = getPalette(c.color);
+                if (editingCatId === c.id) {
+                  return `
+                    <div class="master-row" style="flex-direction:column; align-items:stretch;">
+                      <div class="master-add-row">
+                        <input class="form-control" type="text" id="editCatInput" value="${escapeHtml(c.label)}" style="flex:1; padding:8px 10px;" />
+                        <button class="small-btn primary" id="saveEditCatBtn" data-id="${escapeHtml(c.id)}">保存</button>
+                        <button class="small-btn" id="cancelEditCatBtn">取消</button>
+                      </div>
+                      <div class="swatch-row">
+                        ${CAT_PALETTES.map(p => `<button type="button" class="swatch-btn ${c.color === p.key ? 'active' : ''}" data-edit-color="${p.key}" data-id="${escapeHtml(c.id)}" style="background:${p.bg}; border-color:${c.color === p.key ? p.fg : '#dce2d2'};" aria-label="${p.key}"></button>`).join('')}
+                      </div>
+                    </div>
+                  `;
+                }
+                const count = data.logs.filter(l => l.category === c.id).length + data.tasks.filter(t => t.category === c.id).length;
+                return `
+                  <div class="master-row">
+                    <div class="master-row-left">
+                      <span class="badge" style="background:${pal.bg}; color:${pal.fg};">${escapeHtml(c.label)}</span>
+                      <span style="font-size:11.5px; color:var(--text-soft);">${count}件で使用中</span>
+                    </div>
+                    <div style="display:flex; gap:4px;">
+                      <button class="ghost-btn" data-master-action="edit-cat" data-id="${escapeHtml(c.id)}">編集</button>
+                      <button class="ghost-btn danger" data-master-action="del-cat" data-id="${escapeHtml(c.id)}">削除</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+
+          const placeContent = `
+            <div class="form-group">
+              <div class="form-label">育てている場所を追加</div>
+              <div class="master-add-row">
+                <input class="form-control" type="text" id="newPlaceInput" placeholder="例：東側ベランダ、玄関先、ハウス" style="flex:1;" />
+                <button class="small-btn primary" id="addPlaceBtn" style="padding:10px 14px;">追加</button>
+              </div>
+              <div class="swatch-row" style="margin-top:4px;">
+                <span style="font-size:11.5px; color:var(--text-muted);">色:</span>
+                ${CAT_PALETTES.map(p => `<button type="button" class="swatch-btn ${selectedPlaceColor === p.key ? 'active' : ''}" data-place-color="${p.key}" style="background:${p.bg}; border-color:${selectedPlaceColor === p.key ? p.fg : '#dce2d2'};" aria-label="${p.key}"></button>`).join('')}
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="master-list">
+              ${data.places.map((pl, idx) => {
+                const pal = getPalette(getPlaceColorKey(pl));
+                if (editingPlaceIndex === idx) {
+                  const curColor = getPlaceColorKey(pl);
+                  return `
+                    <div class="master-row" style="flex-direction:column; align-items:stretch;">
+                      <div class="master-add-row">
+                        <input class="form-control" type="text" id="editPlaceInput" value="${escapeHtml(pl)}" style="flex:1; padding:8px 10px;" />
+                        <button class="small-btn primary" id="saveEditPlaceBtn" data-idx="${idx}">保存</button>
+                        <button class="small-btn" id="cancelEditPlaceBtn">取消</button>
+                      </div>
+                      <div class="swatch-row">
+                        ${CAT_PALETTES.map(p => `<button type="button" class="swatch-btn ${curColor === p.key ? 'active' : ''}" data-edit-place-color="${p.key}" data-idx="${idx}" style="background:${p.bg}; border-color:${curColor === p.key ? p.fg : '#dce2d2'};" aria-label="${p.key}"></button>`).join('')}
+                      </div>
+                    </div>
+                  `;
+                }
+                const count = data.plants.filter(p => p.place === pl).length;
+                return `
+                  <div class="master-row">
+                    <div class="master-row-left">
+                      <span class="badge" style="background:${pal.bg}; color:${pal.fg};">${escapeHtml(pl)}</span>
+                      <span style="font-size:11.5px; color:var(--text-soft);">${count}株で使用中</span>
+                    </div>
+                    <div style="display:flex; gap:4px;">
+                      <button class="ghost-btn" data-master-action="edit-place" data-idx="${idx}">編集</button>
+                      <button class="ghost-btn danger" data-master-action="del-place" data-idx="${idx}">削除</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+
+          showModal(`
+            <div class="modal-sheet">
+              <div class="modal-header">
+                <h3 class="modal-title">マスタ管理</h3>
+                <button class="icon-btn" id="closeModalBtn" aria-label="閉じる">✕</button>
+              </div>
+              <div class="modal-body">
+                <div class="seg-tabs">
+                  <button type="button" class="seg-tab ${activeTab === 'categories' ? 'active' : ''}" id="tabCategoriesBtn">作業カテゴリ（${data.categories.length}）</button>
+                  <button type="button" class="seg-tab ${activeTab === 'places' ? 'active' : ''}" id="tabPlacesBtn">育てている場所（${data.places.length}）</button>
+                </div>
+                ${activeTab === 'categories' ? catContent : placeContent}
+                <div style="font-size:11.5px; color:var(--text-soft); line-height:1.5;">
+                  ※ 名前を変更すると、登録済みの記録・予定・植物の表示も自動で更新されます。
+                </div>
+              </div>
+              <div class="modal-footer">
+                <button class="btn-block primary" id="doneMasterBtn">完了</button>
+              </div>
+            </div>
+          `);
+
+          document.getElementById('closeModalBtn').addEventListener('click', () => { closeModal(); renderApp(); });
+          document.getElementById('doneMasterBtn').addEventListener('click', () => { closeModal(); renderApp(); });
+          document.getElementById('tabCategoriesBtn').addEventListener('click', () => {
+            activeTab = 'categories';
+            editingPlaceIndex = null;
+            renderMaster();
+          });
+          document.getElementById('tabPlacesBtn').addEventListener('click', () => {
+            activeTab = 'places';
+            editingCatId = null;
+            renderMaster();
+          });
+
+          const addCatBtn = document.getElementById('addCatBtn');
+          if (addCatBtn) {
+            addCatBtn.addEventListener('click', () => {
+              const label = document.getElementById('newCatInput').value.trim();
+              if (!label) { showToast('カテゴリ名を入力してください'); return; }
+              if (data.categories.some(c => c.label === label)) { showToast('同じ名前のカテゴリがあります'); return; }
+              data.categories.push({ id: uid('cat'), label, color: selectedColor });
+              saveStateData();
+              renderApp();
+              renderMaster();
+              showToast(`「${label}」を追加しました`);
+            });
+          }
+
+          document.querySelectorAll('[data-color]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              selectedColor = btn.dataset.color;
+              renderMaster();
+            });
+          });
+
+          document.querySelectorAll('[data-edit-color]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const cat = data.categories.find(c => c.id === btn.dataset.id);
+              if (cat) {
+                cat.color = btn.dataset.editColor;
+                saveStateData();
+                renderApp();
+                renderMaster();
+              }
+            });
+          });
+
+          const saveEditCatBtn = document.getElementById('saveEditCatBtn');
+          if (saveEditCatBtn) {
+            saveEditCatBtn.addEventListener('click', () => {
+              const val = document.getElementById('editCatInput').value.trim();
+              if (!val) { showToast('カテゴリ名を入力してください'); return; }
+              const cat = data.categories.find(c => c.id === saveEditCatBtn.dataset.id);
+              if (cat) {
+                cat.label = val;
+                saveStateData();
+                editingCatId = null;
+                renderApp();
+                renderMaster();
+                showToast('カテゴリを更新しました');
+              }
+            });
+          }
+
+          const cancelEditCatBtn = document.getElementById('cancelEditCatBtn');
+          if (cancelEditCatBtn) {
+            cancelEditCatBtn.addEventListener('click', () => { editingCatId = null; renderMaster(); });
+          }
+
+          const addPlaceBtn = document.getElementById('addPlaceBtn');
+          if (addPlaceBtn) {
+            addPlaceBtn.addEventListener('click', () => {
+              const val = document.getElementById('newPlaceInput').value.trim();
+              if (!val) { showToast('場所の名前を入力してください'); return; }
+              if (data.places.includes(val)) { showToast('同じ名前の場所があります'); return; }
+              data.places.push(val);
+              if (!data.placeColors) data.placeColors = {};
+              data.placeColors[val] = selectedPlaceColor;
+              saveStateData();
+              renderApp();
+              renderMaster();
+              showToast(`「${val}」を追加しました`);
+            });
+          }
+
+          document.querySelectorAll('[data-place-color]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              selectedPlaceColor = btn.dataset.placeColor;
+              renderMaster();
+            });
+          });
+
+          document.querySelectorAll('[data-edit-place-color]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const pl = data.places[Number(btn.dataset.idx)];
+              if (pl) {
+                if (!data.placeColors) data.placeColors = {};
+                data.placeColors[pl] = btn.dataset.editPlaceColor;
+                saveStateData();
+                renderApp();
+                renderMaster();
+              }
+            });
+          });
+
+          const saveEditPlaceBtn = document.getElementById('saveEditPlaceBtn');
+          if (saveEditPlaceBtn) {
+            saveEditPlaceBtn.addEventListener('click', () => {
+              const idx = Number(saveEditPlaceBtn.dataset.idx);
+              const oldName = data.places[idx];
+              const newName = document.getElementById('editPlaceInput').value.trim();
+              if (!newName) { showToast('場所の名前を入力してください'); return; }
+              if (newName !== oldName && data.places.includes(newName)) {
+                showToast('同じ名前の場所があります');
+                return;
+              }
+              data.places[idx] = newName;
+              if (!data.placeColors) data.placeColors = {};
+              if (newName !== oldName) {
+                data.placeColors[newName] = data.placeColors[oldName] || DEFAULT_PLACE_COLORS[oldName] || 'plant';
+                delete data.placeColors[oldName];
+              }
+              data.plants.forEach(p => { if (p.place === oldName) p.place = newName; });
+              if (ui.plantPlace === oldName) ui.plantPlace = newName;
+              saveStateData();
+              editingPlaceIndex = null;
+              renderApp();
+              renderMaster();
+              showToast('場所を更新しました');
+            });
+          }
+
+          const cancelEditPlaceBtn = document.getElementById('cancelEditPlaceBtn');
+          if (cancelEditPlaceBtn) {
+            cancelEditPlaceBtn.addEventListener('click', () => { editingPlaceIndex = null; renderMaster(); });
+          }
+
+          document.querySelectorAll('[data-master-action]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const act = btn.dataset.masterAction;
+              if (act === 'edit-cat') {
+                editingCatId = btn.dataset.id;
+                renderMaster();
+              } else if (act === 'del-cat') {
+                if (data.categories.length <= 1) {
+                  showToast('カテゴリは1つ以上必要です');
+                  return;
+                }
+                const target = data.categories.find(c => c.id === btn.dataset.id);
+                if (!target) return;
+                data.categories = data.categories.filter(c => c.id !== target.id);
+                if (ui.logCategory === target.id) ui.logCategory = 'all';
+                saveStateData();
+                renderApp();
+                renderMaster();
+                showToast(`「${target.label}」を削除しました`);
+              } else if (act === 'edit-place') {
+                editingPlaceIndex = Number(btn.dataset.idx);
+                renderMaster();
+              } else if (act === 'del-place') {
+                const idx = Number(btn.dataset.idx);
+                const target = data.places[idx];
+                data.places.splice(idx, 1);
+                if (data.placeColors) delete data.placeColors[target];
+                if (ui.plantPlace === target) ui.plantPlace = 'all';
+                saveStateData();
+                renderApp();
+                renderMaster();
+                showToast(`「${target}」を削除しました`);
+              }
+            });
+          });
+        }
+
+        renderMaster();
+      }
+
+      function openSettingsModal() {
+        showModal(`
+          <div class="modal-sheet">
+            <div class="modal-header">
+              <h3 class="modal-title">データ管理・iPhoneでの使い方</h3>
+              <button class="icon-btn" id="closeModalBtn" aria-label="閉じる">✕</button>
+            </div>
+            <div class="modal-body">
+              <div class="tip-box">
+                <strong>iPhoneホーム画面に追加する方法</strong><br/>
+                Safariで開き、画面下の「共有」ボタン → <strong>「ホーム画面に追加」</strong> を選ぶと、普通のアプリのようにワンタップで起動できます。データはこの端末内に自動保存されます。
+              </div>
+
+              <div class="form-group">
+                <div class="form-label">マスタ管理（任意のワードを追加・編集）</div>
+                <div style="display:flex; gap:8px;">
+                  <button class="small-btn" style="flex:1; justify-content:center; padding:10px;" id="openCatMasterBtn">作業カテゴリ管理（${data.categories.length}）</button>
+                  <button class="small-btn" style="flex:1; justify-content:center; padding:10px;" id="openPlaceMasterBtn">場所マスタ管理（${data.places.length}）</button>
+                </div>
+              </div>
+
+              <div class="divider"></div>
+
+              <div class="form-group">
+                <div class="form-label">バックアップ（JSON書き出し / 読み込み）</div>
+                <div style="display:flex; gap:8px;">
+                  <button class="small-btn primary" style="flex:1; justify-content:center; padding:10px;" id="exportDataBtn">データを書き出し</button>
+                  <label class="small-btn" style="flex:1; justify-content:center; padding:10px; cursor:pointer;">
+                    <span>データを読み込み</span>
+                    <input type="file" id="importDataInput" accept="application/json" class="hidden" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="divider"></div>
+
+              <div style="font-size:12.5px; color:var(--text-muted);">
+                現在の登録件数：植物 ${data.plants.length}株 ／ 作業記録 ${data.logs.length}件 ／ 予定 ${data.tasks.length}件
+              </div>
+
+              <div style="display:flex; gap:8px;">
+                <button class="small-btn" style="flex:1; justify-content:center; padding:10px;" id="restoreSampleBtn">サンプルデータに戻す</button>
+                <button class="small-btn" style="flex:1; justify-content:center; padding:10px; color:var(--danger); border-color:#ecc6c5;" id="clearAllDataBtn">全データを消去</button>
+              </div>
+            </div>
+          </div>
+        `);
+
+        document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+        document.getElementById('openCatMasterBtn').addEventListener('click', () => openMasterModal('categories'));
+        document.getElementById('openPlaceMasterBtn').addEventListener('click', () => openMasterModal('places'));
+
+        document.getElementById('exportDataBtn').addEventListener('click', () => {
+          try {
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `niwamemo-backup-${todayISO()}.json`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast('バックアップファイルを書き出しました');
+          } catch (e) {
+            showToast('書き出しに失敗しました');
+          }
+        });
+
+        document.getElementById('importDataInput').addEventListener('change', e => {
+          const f = (e.target.files || [])[0];
+          if (!f) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(String(reader.result));
+              if (!parsed || !Array.isArray(parsed.plants) || !Array.isArray(parsed.logs) || !Array.isArray(parsed.tasks)) {
+                throw new Error('invalid');
+              }
+              data = ensureMasters(parsed);
+              saveStateData();
+              closeModal();
+              renderApp();
+              showToast('バックアップを読み込みました');
+            } catch (err) {
+              showToast('ファイルの形式が正しくありません');
+            }
+          };
+          reader.readAsText(f);
+        });
+
+        document.getElementById('restoreSampleBtn').addEventListener('click', () => {
+          showConfirmModal('サンプルデータに戻す', '現在のデータをサンプルデータで上書きしますか？', '戻す', () => {
+            data = createSampleData();
+            saveStateData();
+            renderApp();
+            showToast('サンプルデータに戻しました');
+          });
+        });
+
+        document.getElementById('clearAllDataBtn').addEventListener('click', () => {
+          showConfirmModal('全データを消去', '登録した植物・作業記録・予定をすべて削除します。よろしいですか？', 'すべて消去', () => {
+            data = {
+              plants: [],
+              logs: [],
+              tasks: [],
+              categories: [...data.categories],
+              places: [...data.places],
+              placeColors: { ...(data.placeColors || {}) },
+              isSample: false
+            };
+            saveStateData();
+            renderApp();
+            showToast('全データを消去しました');
+          });
+        });
+      }
+
+      // Lightbox
+      function openLightbox(src) {
+        const root = document.getElementById('lightboxRoot');
+        root.innerHTML = `
+          <div class="lightbox" id="lightboxOverlay">
+            <button class="lightbox-close" id="lightboxCloseBtn" aria-label="閉じる">×</button>
+            <img src="${src}" alt="作業写真" />
+          </div>
+        `;
+        root.classList.remove('hidden');
+        document.getElementById('lightboxOverlay').addEventListener('click', e => {
+          if (e.target.id === 'lightboxOverlay' || e.target.id === 'lightboxCloseBtn') {
+            root.classList.add('hidden');
+            root.innerHTML = '';
+          }
+        });
+      }
+
+      // Global event delegation
+      document.addEventListener('click', e => {
+        const lb = e.target.closest('[data-lightbox]');
+        if (lb) {
+          e.stopPropagation();
+          openLightbox(lb.dataset.lightbox);
+          return;
+        }
+
+        const nav = e.target.closest('.nav-btn');
+        if (nav) {
+          ui.tab = nav.dataset.tab;
+          renderApp();
+          window.scrollTo({ top: 0, behavior: 'instant' });
+          return;
+        }
+
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+
+        if (action === 'prev-month') {
+          if (ui.month === 1) { ui.year--; ui.month = 12; } else { ui.month--; }
+          renderApp();
+        } else if (action === 'next-month') {
+          if (ui.month === 12) { ui.year++; ui.month = 1; } else { ui.month++; }
+          renderApp();
+        } else if (action === 'jump-today') {
+          ui.year = now.getFullYear();
+          ui.month = now.getMonth() + 1;
+          renderApp();
+        } else if (action === 'open-add-log') {
+          openLogModal({ month: btn.dataset.month });
+        } else if (action === 'edit-log') {
+          const log = data.logs.find(l => l.id === id);
+          if (log) openLogModal({ log });
+        } else if (action === 'delete-log') {
+          const log = data.logs.find(l => l.id === id);
+          if (!log) return;
+          showConfirmModal('作業記録を削除', `「${log.title}」を削除しますか？`, '削除する', () => {
+            data.logs = data.logs.filter(l => l.id !== id);
+            saveStateData();
+            renderApp();
+            showToast('作業記録を削除しました');
+          });
+        } else if (action === 'open-add-task') {
+          openTaskModal({ month: btn.dataset.month });
+        } else if (action === 'edit-task') {
+          const task = data.tasks.find(t => t.id === id);
+          if (task) openTaskModal({ task });
+        } else if (action === 'delete-task') {
+          const task = data.tasks.find(t => t.id === id);
+          if (!task) return;
+          showConfirmModal('作業予定を削除', `「${task.title}」を削除しますか？`, '削除する', () => {
+            data.tasks = data.tasks.filter(t => t.id !== id);
+            saveStateData();
+            renderApp();
+            showToast('予定を削除しました');
+          });
+        } else if (action === 'toggle-task') {
+          const task = data.tasks.find(t => t.id === id);
+          if (!task) return;
+          task.done = !task.done;
+          saveStateData();
+          renderApp();
+          showToast(task.done ? '予定を完了にしました' : '未完了に戻しました');
+        } else if (action === 'complete-and-log') {
+          const task = data.tasks.find(t => t.id === id);
+          if (!task) return;
+          openLogModal({
+            date: todayISO(),
+            title: task.title,
+            category: task.category,
+            plantId: task.plantId,
+            memo: task.memo,
+            completeTaskId: task.id
+          });
+        } else if (action === 'copy-log-to-task') {
+          const log = data.logs.find(l => l.id === id);
+          if (!log) return;
+          const targetYM = toYearMonth(ui.year, ui.month);
+          data.tasks.push({
+            id: uid('t'),
+            month: targetYM,
+            dueDate: '',
+            title: log.title,
+            category: log.category,
+            plantId: log.plantId,
+            memo: log.memo ? `【昨年メモ】${log.memo}` : '',
+            done: false
+          });
+          saveStateData();
+          renderApp();
+          showToast(`${ui.month}月の予定にコピーしました`);
+        } else if (action === 'copy-all-last-year') {
+          const lastYearYM = toYearMonth(ui.year - 1, ui.month);
+          const targetYM = toYearMonth(ui.year, ui.month);
+          const lastLogs = data.logs.filter(l => getYearMonthFromDate(l.date) === lastYearYM);
+          let added = 0;
+          lastLogs.forEach(log => {
+            const exists = data.tasks.some(t => t.month === targetYM && t.title === log.title);
+            if (!exists) {
+              data.tasks.push({
+                id: uid('t'),
+                month: targetYM,
+                dueDate: '',
+                title: log.title,
+                category: log.category,
+                plantId: log.plantId,
+                memo: log.memo ? `【昨年メモ】${log.memo}` : '',
+                done: false
+              });
+              added++;
+            }
+          });
+          saveStateData();
+          renderApp();
+          showToast(added > 0 ? `${added}件を${ui.month}月の予定に追加しました` : 'すべてすでに予定に追加済みです');
+        } else if (action === 'filter-log-year') {
+          ui.logYearFilter = btn.dataset.value;
+          renderApp();
+        } else if (action === 'filter-log-cat') {
+          ui.logCategory = btn.dataset.value;
+          renderApp();
+        } else if (action === 'filter-task-status') {
+          ui.taskStatus = btn.dataset.value;
+          renderApp();
+        } else if (action === 'open-add-plant') {
+          openPlantModal();
+        } else if (action === 'open-plant-detail') {
+          openPlantDetail(id);
+        } else if (action === 'filter-plant-place') {
+          ui.plantPlace = btn.dataset.value;
+          renderApp();
+        } else if (action === 'open-master') {
+          openMasterModal(btn.dataset.masterTab || 'categories');
+        }
+      });
+
+      document.getElementById('quickAddLogBtn').addEventListener('click', () => {
+        if (ui.tab === 'plants') openPlantModal();
+        else if (ui.tab === 'tasks') openTaskModal({ month: toYearMonth(ui.year, ui.month) });
+        else openLogModal();
+      });
+
+      document.getElementById('openSettingsBtn').addEventListener('click', openSettingsModal);
+
+      renderApp();
+    })();
+  </script>
+</body>
+</html>
