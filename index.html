@@ -750,6 +750,7 @@
       display: flex;
       flex-direction: column;
       gap: 5px;
+      min-width: 0;
     }
 
     .form-label {
@@ -760,6 +761,9 @@
 
     .form-control {
       width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      height: 44px;
       padding: 10px 12px;
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -768,6 +772,20 @@
       font-family: inherit;
       font-size: 15px;
       outline: none;
+      display: block;
+    }
+
+    input[type="date"].form-control,
+    input[type="month"].form-control {
+      -webkit-appearance: none;
+      appearance: none;
+      text-align: left;
+      padding-right: 10px;
+      line-height: 22px;
+    }
+
+    select.form-control {
+      padding-right: 28px;
     }
 
     .form-control:focus {
@@ -776,14 +794,68 @@
     }
 
     textarea.form-control {
+      height: auto;
       min-height: 78px;
       resize: vertical;
     }
 
     .form-row {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       gap: 10px;
+    }
+
+    .form-row > * {
+      min-width: 0;
+    }
+
+    .mic-btn {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1.5px solid var(--primary-border);
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 14.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .mic-btn:active { transform: scale(0.98); }
+
+    .mic-btn.listening {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: var(--danger);
+      animation: micPulse 1.3s ease-in-out infinite;
+    }
+
+    @keyframes micPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.72; }
+    }
+
+    .voice-example {
+      font-size: 12px;
+      color: var(--text-muted);
+      background: var(--surface-muted);
+      border-radius: 10px;
+      padding: 9px 11px;
+      line-height: 1.55;
+    }
+
+    .seg-tabs-3 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      background: var(--surface-muted);
+      padding: 4px;
+      border-radius: 12px;
     }
 
     .btn-block {
@@ -1025,6 +1097,14 @@
         </div>
       </div>
       <div style="display:flex; gap:7px;">
+        <button class="icon-btn" id="openVoiceBtn" title="音声でクイック登録" aria-label="音声でクイック登録" style="color:var(--primary);">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" y1="19" x2="12" y2="23"></line>
+            <line x1="8" y1="23" x2="16" y2="23"></line>
+          </svg>
+        </button>
         <button class="icon-btn" id="quickAddLogBtn" title="作業を記録" aria-label="作業を記録">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -2183,8 +2263,9 @@
         });
       }
 
-      function openPlantModal(plant = null) {
+      function openPlantModal(plant = null, prefill = null) {
         let photo = plant ? (plant.photo || '') : '';
+        const pf = prefill || {};
 
         function renderPreview() {
           const box = document.getElementById('plantPhotoPreview');
@@ -2208,20 +2289,20 @@
             <div class="modal-body">
               <div class="form-group">
                 <label class="form-label" for="plantName">植物名</label>
-                <input class="form-control" type="text" id="plantName" placeholder="例：オリーブ（ルッカ）" value="${escapeHtml(plant ? plant.name : '')}" />
+                <input class="form-control" type="text" id="plantName" placeholder="例：オリーブ（ルッカ）" value="${escapeHtml(plant ? plant.name : (pf.name || ''))}" />
               </div>
 
               <div class="form-row">
                 <div class="form-group">
                   <label class="form-label" for="plantVariety">品種・タイプ</label>
-                  <input class="form-control" type="text" id="plantVariety" placeholder="例：常緑高木" value="${escapeHtml(plant ? (plant.variety || '') : '')}" />
+                  <input class="form-control" type="text" id="plantVariety" placeholder="例：常緑高木" value="${escapeHtml(plant ? (plant.variety || '') : (pf.variety || ''))}" />
                 </div>
                 <div class="form-group">
                   <label class="form-label" for="plantPlace">育てている場所</label>
                   <select class="form-control" id="plantPlace">
                     ${(() => {
                       const opts = Array.from(new Set([...data.places, ...(plant && plant.place ? [plant.place] : [])]));
-                      const cur = plant ? (plant.place || '') : (opts[0] || '');
+                      const cur = plant ? (plant.place || '') : (pf.place || opts[0] || '');
                       return `<option value="">未設定</option>` + opts.map(pl => `<option value="${escapeHtml(pl)}" ${cur === pl ? 'selected' : ''}>${escapeHtml(pl)}</option>`).join('');
                     })()}
                   </select>
@@ -2230,7 +2311,7 @@
 
               <div class="form-group">
                 <label class="form-label" for="plantAcquired">お迎え日（任意）</label>
-                <input class="form-control" type="date" id="plantAcquired" value="${escapeHtml(plant ? (plant.acquiredDate || '') : '')}" />
+                <input class="form-control" type="date" id="plantAcquired" value="${escapeHtml(plant ? (plant.acquiredDate || '') : (pf.acquiredDate || ''))}" />
               </div>
 
               <div class="form-group">
@@ -2248,7 +2329,7 @@
 
               <div class="form-group">
                 <label class="form-label" for="plantNotes">育て方メモ</label>
-                <textarea class="form-control" id="plantNotes" placeholder="水やりの頻度、剪定時期、日当たりなど">${escapeHtml(plant ? (plant.notes || '') : '')}</textarea>
+                <textarea class="form-control" id="plantNotes" placeholder="水やりの頻度、剪定時期、日当たりなど">${escapeHtml(plant ? (plant.notes || '') : (pf.notes || ''))}</textarea>
               </div>
             </div>
             <div class="modal-footer">
@@ -2691,6 +2772,304 @@
         renderMaster();
       }
 
+      function parseVoiceInput(rawText, forcedMode = 'auto') {
+        const text = String(rawText || '').trim();
+        const base = new Date();
+        let targetDate = todayISO();
+        let targetMonth = toYearMonth(base.getFullYear(), base.getMonth() + 1);
+        let hasExplicitDue = false;
+
+        // Detect mode
+        let mode = forcedMode;
+        if (mode === 'auto') {
+          if (/予定|つもり|したい|やる予定|する予定|明日|明後日|来週|来月|再来月/.test(text)) {
+            mode = 'task';
+          } else if (/植物登録|植物を追加|お迎え|迎えた|新しく買/.test(text)) {
+            mode = 'plant';
+          } else {
+            mode = 'log';
+          }
+        }
+
+        // Date parsing
+        const shiftDate = (days) => {
+          const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + days);
+          return toISODate(d.getFullYear(), d.getMonth() + 1, d.getDate());
+        };
+        const shiftMonth = (months) => {
+          const d = new Date(base.getFullYear(), base.getMonth() + months, 1);
+          return toYearMonth(d.getFullYear(), d.getMonth() + 1);
+        };
+
+        if (/一昨日|おととい/.test(text)) { targetDate = shiftDate(-2); targetMonth = targetDate.slice(0, 7); hasExplicitDue = true; }
+        else if (/昨日|きのう/.test(text)) { targetDate = shiftDate(-1); targetMonth = targetDate.slice(0, 7); hasExplicitDue = true; }
+        else if (/今日|きょう|本日/.test(text)) { targetDate = shiftDate(0); targetMonth = targetDate.slice(0, 7); hasExplicitDue = true; }
+        else if (/明後日|あさって/.test(text)) { targetDate = shiftDate(2); targetMonth = targetDate.slice(0, 7); hasExplicitDue = true; }
+        else if (/明日|あした/.test(text)) { targetDate = shiftDate(1); targetMonth = targetDate.slice(0, 7); hasExplicitDue = true; }
+        else if (/来週/.test(text)) { targetDate = shiftDate(7); targetMonth = targetDate.slice(0, 7); hasExplicitDue = true; }
+        else if (/再来月/.test(text)) { targetMonth = shiftMonth(2); targetDate = `${targetMonth}-01`; }
+        else if (/来月/.test(text)) { targetMonth = shiftMonth(1); targetDate = `${targetMonth}-01`; }
+        else if (/今月/.test(text)) { targetMonth = shiftMonth(0); }
+
+        const mdMatch = text.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*日/) || text.match(/(\d{1,2})\/(\d{1,2})/);
+        if (mdMatch) {
+          const m = Number(mdMatch[1]);
+          const d = Number(mdMatch[2]);
+          if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+            let y = base.getFullYear();
+            targetDate = toISODate(y, m, d);
+            targetMonth = toYearMonth(y, m);
+            hasExplicitDue = true;
+          }
+        } else {
+          const mOnly = text.match(/(\d{1,2})\s*月/);
+          if (mOnly) {
+            const m = Number(mOnly[1]);
+            if (m >= 1 && m <= 12) {
+              targetMonth = toYearMonth(base.getFullYear(), m);
+              targetDate = `${targetMonth}-01`;
+            }
+          }
+        }
+
+        // Plant matching (match full name or base name before parenthesis)
+        let matchedPlant = null;
+        for (const p of data.plants) {
+          const baseName = p.name.split(/[（(]/)[0].trim();
+          if (p.name && text.includes(p.name)) { matchedPlant = p; break; }
+          if (baseName && baseName.length >= 2 && text.includes(baseName)) { matchedPlant = p; break; }
+        }
+
+        // Category matching (user masters first, then synonyms)
+        let matchedCat = (data.categories[0] && data.categories[0].id) || '';
+        let catFound = false;
+        for (const c of data.categories) {
+          if (c.label && text.includes(c.label)) {
+            matchedCat = c.id;
+            catFound = true;
+            break;
+          }
+        }
+        if (!catFound) {
+          const synonyms = [
+            { kw: /剪定|切|カット|切り戻|誘引|摘心|花殻|花がら/, ids: ['prune'], label: /剪定|誘引/ },
+            { kw: /施肥|肥料|寒肥|追肥|堆肥|油かす|液肥|元肥/, ids: ['fert'], label: /肥/ },
+            { kw: /水やり|水遣り|みずやり|散水|水をや|水をあ/, ids: ['water'], label: /水/ },
+            { kw: /植え替|鉢替|鉢増し|土替|中耕/, ids: ['repot'], label: /植替|植え替|鉢/ },
+            { kw: /種まき|植付|植え付|植えた|苗/, ids: ['plant'], label: /植付|種/ },
+            { kw: /除草|草むしり|草取り|防虫|害虫|消毒|薬剤|落ち葉/, ids: ['weed'], label: /除草|防虫|虫/ }
+          ];
+          for (const syn of synonyms) {
+            if (syn.kw.test(text)) {
+              const found = data.categories.find(c => syn.ids.includes(c.id) || syn.label.test(c.label));
+              if (found) { matchedCat = found.id; break; }
+            }
+          }
+        }
+
+        // Place matching
+        let matchedPlace = '';
+        for (const pl of data.places) {
+          if (pl && text.includes(pl)) { matchedPlace = pl; break; }
+        }
+
+        // Split title & memo
+        let mainPart = text;
+        let memoPart = '';
+        const memoSplit = text.split(/(?:メモ|備考|コメント)[：:はを、\s]*/);
+        if (memoSplit.length >= 2) {
+          mainPart = memoSplit[0].trim();
+          memoPart = memoSplit.slice(1).join(' ').trim();
+        } else {
+          const sentences = text.split(/[。\n]/).map(x => x.trim()).filter(Boolean);
+          if (sentences.length >= 2) {
+            mainPart = sentences[0];
+            memoPart = sentences.slice(1).join('。');
+          }
+        }
+
+        // Clean leading filler date words from title
+        let title = mainPart
+          .replace(/^(今日|きょう|本日|昨日|きのう|一昨日|おととい|明日|あした|明後日|あさって|来週|来月|再来月|今月)[はに、,\s]*/g, '')
+          .replace(/^\d{1,2}月(\d{1,2}日)?[に、,\s]*/g, '')
+          .replace(/(の予定|をする予定|する予定|予定|しました|した)$/g, '')
+          .trim();
+        if (!title) title = mainPart.trim();
+
+        return {
+          mode,
+          date: targetDate,
+          month: targetMonth,
+          dueDate: hasExplicitDue ? targetDate : '',
+          plantId: matchedPlant ? matchedPlant.id : '',
+          category: matchedCat,
+          place: matchedPlace,
+          title,
+          memo: memoPart
+        };
+      }
+
+      function openVoiceModal() {
+        let mode = 'auto';
+        let recognition = null;
+        let isListening = false;
+
+        function stopRec() {
+          if (recognition) {
+            try { recognition.stop(); } catch (e) {}
+            recognition = null;
+          }
+          isListening = false;
+          const btn = document.getElementById('voiceMicToggleBtn');
+          const lbl = document.getElementById('voiceMicLabel');
+          if (btn) btn.classList.remove('listening');
+          if (lbl) lbl.textContent = 'マイクで話す';
+        }
+
+        showModal(`
+          <div class="modal-sheet">
+            <div class="modal-header">
+              <h3 class="modal-title">音声クイック登録</h3>
+              <button class="icon-btn" id="closeModalBtn" aria-label="閉じる">✕</button>
+            </div>
+            <div class="modal-body">
+              <div class="seg-tabs-3" id="voiceModeTabs">
+                <button type="button" class="seg-tab active" data-mode="auto">自動</button>
+                <button type="button" class="seg-tab" data-mode="log">記録</button>
+                <button type="button" class="seg-tab" data-mode="task">予定</button>
+                <button type="button" class="seg-tab" data-mode="plant">植物</button>
+              </div>
+
+              <button type="button" class="mic-btn" id="voiceMicToggleBtn">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                  <line x1="12" y1="19" x2="12" y2="23"></line>
+                  <line x1="8" y1="23" x2="16" y2="23"></line>
+                </svg>
+                <span id="voiceMicLabel">マイクで話す</span>
+              </button>
+
+              <div class="form-group">
+                <label class="form-label" for="voiceTextInput">話した内容（キーボードのマイクでも入力可）</label>
+                <textarea class="form-control" id="voiceTextInput" style="min-height:92px;" placeholder="例：今日、つるバラに寒肥を入れた。メモ 堆肥を3か所"></textarea>
+              </div>
+
+              <div class="voice-example">
+                <strong>話し方の例</strong><br/>
+                ・記録：「今日、オリーブに水やりした。土が乾いていた」<br/>
+                ・予定：「来月、アナベルの強剪定の予定」<br/>
+                ・植物：「植物登録 レモン 鉢植え 南側デッキ」
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button class="btn-block" id="cancelVoiceBtn">キャンセル</button>
+              <button class="btn-block primary" id="applyVoiceBtn">自動振り分け</button>
+            </div>
+          </div>
+        `);
+
+        const closeAll = () => { stopRec(); closeModal(); };
+        document.getElementById('closeModalBtn').addEventListener('click', closeAll);
+        document.getElementById('cancelVoiceBtn').addEventListener('click', closeAll);
+
+        document.querySelectorAll('#voiceModeTabs .seg-tab').forEach(tab => {
+          tab.addEventListener('click', () => {
+            mode = tab.dataset.mode;
+            document.querySelectorAll('#voiceModeTabs .seg-tab').forEach(t => t.classList.toggle('active', t === tab));
+          });
+        });
+
+        document.getElementById('voiceMicToggleBtn').addEventListener('click', () => {
+          if (isListening) {
+            stopRec();
+            return;
+          }
+          const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+          if (!SpeechRec) {
+            showToast('下の入力欄からiPhoneキーボードのマイクを使ってください');
+            return;
+          }
+          try {
+            const textarea = document.getElementById('voiceTextInput');
+            const baseText = textarea.value.trim();
+            recognition = new SpeechRec();
+            recognition.lang = 'ja-JP';
+            recognition.interimResults = true;
+            recognition.continuous = false;
+
+            recognition.onstart = () => {
+              isListening = true;
+              const btn = document.getElementById('voiceMicToggleBtn');
+              const lbl = document.getElementById('voiceMicLabel');
+              if (btn) btn.classList.add('listening');
+              if (lbl) lbl.textContent = '聞いています… タップで停止';
+            };
+            recognition.onresult = (event) => {
+              let transcript = '';
+              for (let i = 0; i < event.results.length; i++) {
+                transcript += event.results[i][0].transcript;
+              }
+              textarea.value = baseText ? `${baseText} ${transcript}` : transcript;
+            };
+            recognition.onerror = () => {
+              stopRec();
+              showToast('うまく聞き取れませんでした。キーボードのマイクも使えます');
+            };
+            recognition.onend = () => {
+              stopRec();
+            };
+            recognition.start();
+          } catch (e) {
+            stopRec();
+            showToast('マイクを起動できませんでした。キーボードのマイクをお使いください');
+          }
+        });
+
+        document.getElementById('applyVoiceBtn').addEventListener('click', () => {
+          const text = document.getElementById('voiceTextInput').value.trim();
+          if (!text) {
+            showToast('話した内容またはテキストを入力してください');
+            return;
+          }
+          stopRec();
+          const parsed = parseVoiceInput(text, mode);
+          if (parsed.mode === 'task') {
+            openTaskModal({
+              month: parsed.month,
+              title: parsed.title,
+              category: parsed.category,
+              plantId: parsed.plantId,
+              memo: parsed.memo
+            });
+            if (parsed.dueDate) {
+              const dueEl = document.getElementById('taskDue');
+              if (dueEl) dueEl.value = parsed.dueDate;
+            }
+            showToast('「作業予定」に振り分けました');
+          } else if (parsed.mode === 'plant') {
+            const cleanName = parsed.title
+              .replace(/^(植物登録|植物を追加|植物|お迎え|新しく買った)[：:\s]*/g, '')
+              .trim();
+            openPlantModal(null, {
+              name: cleanName,
+              place: parsed.place,
+              notes: parsed.memo
+            });
+            showToast('「植物リスト」に振り分けました');
+          } else {
+            openLogModal({
+              date: parsed.date,
+              title: parsed.title,
+              category: parsed.category,
+              plantId: parsed.plantId,
+              memo: parsed.memo
+            });
+            showToast('「作業記録」に振り分けました');
+          }
+        });
+      }
+
       function openSettingsModal() {
         showModal(`
           <div class="modal-sheet">
@@ -2993,6 +3372,7 @@
         else openLogModal();
       });
 
+      document.getElementById('openVoiceBtn').addEventListener('click', openVoiceModal);
       document.getElementById('openSettingsBtn').addEventListener('click', openSettingsModal);
 
       renderApp();
