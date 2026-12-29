@@ -1030,6 +1030,53 @@
       flex: 1;
     }
 
+    .sort-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sort-select {
+      padding: 6px 26px 6px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      outline: none;
+      max-width: 100%;
+    }
+
+    .move-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .move-btn:disabled {
+      opacity: 0.32;
+      cursor: default;
+    }
+
+    .move-btn:not(:disabled):active {
+      background: var(--surface-muted);
+      transform: scale(0.94);
+    }
+
     .master-add-row {
       display: flex;
       gap: 8px;
@@ -1176,6 +1223,22 @@
 
       const STORAGE_KEY = 'niwamemo_data_v1';
       const THEME_KEY = 'niwamemo_theme_v1';
+      const PREFS_KEY = 'niwamemo_prefs_v1';
+
+      function loadPrefs() {
+        try {
+          const p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+          if (p && typeof p === 'object') return p;
+        } catch (e) {}
+        return {};
+      }
+
+      function savePrefs(patch) {
+        try {
+          const cur = loadPrefs();
+          localStorage.setItem(PREFS_KEY, JSON.stringify({ ...cur, ...patch }));
+        } catch (e) {}
+      }
 
       function getSavedTheme() {
         try {
@@ -1534,6 +1597,7 @@
       // App State
       const now = new Date();
       let data = loadStateData();
+      const savedPrefs = loadPrefs();
       let ui = {
         tab: 'monthly',
         year: now.getFullYear(),
@@ -1543,10 +1607,33 @@
         logYearFilter: 'all',
         logLimit: 30,
         taskStatus: 'open', // open | done | all
+        taskSort: savedPrefs.taskSort || 'date', // date | category | plant | manual
         plantSearch: '',
         plantPlace: 'all',
+        plantSort: savedPrefs.plantSort || 'manual', // manual | name | place | acquired_new | acquired_old
+        plantReorder: false,
         plantLimit: 30
       };
+
+      function getCategoryOrderMap() {
+        const m = Object.create(null);
+        data.categories.forEach((c, i) => { m[c.id] = i; });
+        return m;
+      }
+
+      function getPlaceOrderMap() {
+        const m = Object.create(null);
+        data.places.forEach((p, i) => { m[p] = i; });
+        return m;
+      }
+
+      function swapInArray(arr, i, j) {
+        if (i < 0 || j < 0 || i >= arr.length || j >= arr.length) return false;
+        const tmp = arr[i];
+        arr[i] = arr[j];
+        arr[j] = tmp;
+        return true;
+      }
 
       // Update header subtitle
       document.getElementById('headerDateLabel').textContent =
@@ -1634,8 +1721,14 @@
         ).join('')}</div>`;
       }
 
-      function renderTaskCard(task) {
+      function renderTaskCard(task, moveOpts = null) {
         const plantName = getPlantName(task.plantId);
+        const moveHtml = moveOpts ? `
+          <div style="display:flex; gap:4px; margin-right:auto;">
+            <button class="move-btn" data-action="move-task" data-id="${task.id}" data-dir="-1" ${moveOpts.isFirst ? 'disabled' : ''} aria-label="上へ">↑</button>
+            <button class="move-btn" data-action="move-task" data-id="${task.id}" data-dir="1" ${moveOpts.isLast ? 'disabled' : ''} aria-label="下へ">↓</button>
+          </div>
+        ` : '';
         return `
           <div class="item-card">
             <div class="item-top">
@@ -1653,6 +1746,7 @@
               </div>
             </div>
             <div class="item-actions">
+              ${moveHtml}
               ${!task.done ? `<button class="ghost-btn" data-action="complete-and-log" data-id="${task.id}">記録して完了</button>` : ''}
               <button class="ghost-btn" data-action="edit-task" data-id="${task.id}">編集</button>
               <button class="ghost-btn danger" data-action="delete-task" data-id="${task.id}">削除</button>
@@ -1694,9 +1788,7 @@
         const lastYearYM = toYearMonth(lastYear, ui.month);
         const isCurrentMonth = ui.year === now.getFullYear() && ui.month === now.getMonth() + 1;
 
-        const monthTasks = data.tasks
-          .filter(t => t.month === curYM)
-          .sort((a, b) => Number(a.done) - Number(b.done) || (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
+        const monthTasks = sortTaskList(data.tasks.filter(t => t.month === curYM));
         const openTaskCount = monthTasks.filter(t => !t.done).length;
 
         const monthLogs = data.logs
@@ -1761,7 +1853,7 @@
               <button class="small-btn primary" data-action="open-add-task" data-month="${curYM}">+ 予定を追加</button>
             </div>
             ${monthTasks.length
-              ? `<div class="item-list">${monthTasks.map(renderTaskCard).join('')}</div>`
+              ? `<div class="item-list">${monthTasks.map(t => renderTaskCard(t)).join('')}</div>`
               : `<div class="empty-state">この月の作業予定はまだ登録されていません。</div>`
             }
           </section>
@@ -1848,6 +1940,30 @@
         `;
       }
 
+      function sortTaskList(list) {
+        const catOrder = getCategoryOrderMap();
+        const copy = list.slice();
+        if (ui.taskSort === 'manual') {
+          return copy;
+        }
+        if (ui.taskSort === 'category') {
+          return copy.sort((a, b) =>
+            Number(a.done) - Number(b.done) ||
+            ((catOrder[a.category] ?? 999) - (catOrder[b.category] ?? 999)) ||
+            (a.dueDate || '9999').localeCompare(b.dueDate || '9999')
+          );
+        }
+        if (ui.taskSort === 'plant') {
+          return copy.sort((a, b) => {
+            const pa = getPlantName(a.plantId) || '\uffff';
+            const pb = getPlantName(b.plantId) || '\uffff';
+            return Number(a.done) - Number(b.done) || pa.localeCompare(pb, 'ja') || (a.dueDate || '9999').localeCompare(b.dueDate || '9999');
+          });
+        }
+        // default: date
+        return copy.sort((a, b) => Number(a.done) - Number(b.done) || (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
+      }
+
       function renderTasksView() {
         const filtered = data.tasks
           .filter(t => {
@@ -1855,7 +1971,7 @@
             if (ui.taskStatus === 'done') return t.done;
             return true;
           })
-          .sort((a, b) => a.month.localeCompare(b.month) || Number(a.done) - Number(b.done) || (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
+          .sort((a, b) => a.month.localeCompare(b.month));
 
         const groups = new Map();
         filtered.forEach(t => {
@@ -1867,14 +1983,15 @@
         if (!filtered.length) {
           listHtml = `<div class="section-card"><div class="empty-state">表示できる作業予定はありません。</div></div>`;
         } else {
-          for (const [ym, items] of groups.entries()) {
+          for (const [ym, rawItems] of groups.entries()) {
+            const items = sortTaskList(rawItems);
             const [y, m] = ym.split('-');
             listHtml += `
               <div class="group-header">
                 <span>${Number(y)}年${Number(m)}月の予定</span>
                 <span style="color:var(--text-muted); font-weight:500;">${items.length}件</span>
               </div>
-              <div class="item-list">${items.map(renderTaskCard).join('')}</div>
+              <div class="item-list">${items.map((t, idx) => renderTaskCard(t, ui.taskSort === 'manual' ? { isFirst: idx === 0, isLast: idx === items.length - 1 } : null)).join('')}</div>
             `;
           }
         }
@@ -1885,23 +2002,55 @@
             <button class="small-btn primary" data-action="open-add-task" data-month="${toYearMonth(ui.year, ui.month)}">+ 予定を追加</button>
           </div>
 
-          <div class="filter-row">
-            <button class="chip ${ui.taskStatus === 'open' ? 'active' : ''}" data-action="filter-task-status" data-value="open">未完了</button>
-            <button class="chip ${ui.taskStatus === 'done' ? 'active' : ''}" data-action="filter-task-status" data-value="done">完了済み</button>
-            <button class="chip ${ui.taskStatus === 'all' ? 'active' : ''}" data-action="filter-task-status" data-value="all">すべて</button>
+          <div class="sort-bar">
+            <div class="filter-row" style="flex:1;">
+              <button class="chip ${ui.taskStatus === 'open' ? 'active' : ''}" data-action="filter-task-status" data-value="open">未完了</button>
+              <button class="chip ${ui.taskStatus === 'done' ? 'active' : ''}" data-action="filter-task-status" data-value="done">完了済み</button>
+              <button class="chip ${ui.taskStatus === 'all' ? 'active' : ''}" data-action="filter-task-status" data-value="all">すべて</button>
+            </div>
+            <select class="sort-select" id="taskSortSelect" aria-label="予定の並べ替え">
+              <option value="date" ${ui.taskSort === 'date' ? 'selected' : ''}>日付順</option>
+              <option value="category" ${ui.taskSort === 'category' ? 'selected' : ''}>カテゴリ順</option>
+              <option value="plant" ${ui.taskSort === 'plant' ? 'selected' : ''}>植物名順</option>
+              <option value="manual" ${ui.taskSort === 'manual' ? 'selected' : ''}>手動順</option>
+            </select>
           </div>
+
+          ${ui.taskSort === 'manual' ? `<div style="font-size:12px; color:var(--text-muted); margin-top:-6px;">各予定の ↑ ↓ ボタンで月ごとの順番を自由に並べ替えられます。</div>` : ''}
 
           ${listHtml}
         `;
       }
 
+      function sortPlantList(list) {
+        const placeOrder = getPlaceOrderMap();
+        const copy = list.slice();
+        if (ui.plantSort === 'name') {
+          return copy.sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+        }
+        if (ui.plantSort === 'place') {
+          return copy.sort((a, b) => {
+            const oa = placeOrder[a.place] ?? 999;
+            const ob = placeOrder[b.place] ?? 999;
+            return oa - ob || a.name.localeCompare(b.name, 'ja');
+          });
+        }
+        if (ui.plantSort === 'acquired_new') {
+          return copy.sort((a, b) => (b.acquiredDate || '').localeCompare(a.acquiredDate || '') || a.name.localeCompare(b.name, 'ja'));
+        }
+        if (ui.plantSort === 'acquired_old') {
+          return copy.sort((a, b) => (a.acquiredDate || '9999').localeCompare(b.acquiredDate || '9999') || a.name.localeCompare(b.name, 'ja'));
+        }
+        return copy;
+      }
+
       function buildPlantsListHtml() {
         const q = ui.plantSearch.trim().toLowerCase();
-        const filtered = data.plants.filter(p => {
+        const filtered = sortPlantList(data.plants.filter(p => {
           if (ui.plantPlace !== 'all' && p.place !== ui.plantPlace) return false;
           if (q && !p.name.toLowerCase().includes(q) && !(p.variety || '').toLowerCase().includes(q) && !(p.notes || '').toLowerCase().includes(q)) return false;
           return true;
-        });
+        }));
 
         if (!filtered.length) {
           return `<div class="section-card"><div class="empty-state">該当する植物が見つかりませんでした。</div></div>`;
@@ -1913,9 +2062,10 @@
         data.tasks.forEach(t => { if (t.plantId && !t.done) taskCounts[t.plantId] = (taskCounts[t.plantId] || 0) + 1; });
 
         const visible = filtered.slice(0, ui.plantLimit);
+        const showMove = ui.plantSort === 'manual' && ui.plantReorder;
         let html = `
           <div class="plant-grid">
-            ${visible.map(p => {
+            ${visible.map((p, idx) => {
               const lc = logCounts[p.id] || 0;
               const tc = taskCounts[p.id] || 0;
               return `
@@ -1927,6 +2077,12 @@
                     <div class="plant-name">${escapeHtml(p.name)}</div>
                     <div class="plant-sub" style="display:flex; flex-wrap:wrap; align-items:center; gap:4px;">${renderPlaceBadge(p.place)}${p.variety ? `<span>${escapeHtml(p.variety)}</span>` : ''}</div>
                     <div class="plant-counts">記録 ${lc}件 ／ 予定 ${tc}件</div>
+                    ${showMove ? `
+                      <div style="display:flex; gap:6px; margin-top:5px;" data-stop-card="1">
+                        <button class="move-btn" style="flex:1;" data-action="move-plant" data-id="${p.id}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} aria-label="前へ">↑</button>
+                        <button class="move-btn" style="flex:1;" data-action="move-plant" data-id="${p.id}" data-dir="1" ${idx === visible.length - 1 ? 'disabled' : ''} aria-label="後ろへ">↓</button>
+                      </div>
+                    ` : ''}
                   </div>
                 </div>
               `;
@@ -1954,6 +2110,17 @@
             <button class="chip ${ui.plantPlace === 'all' ? 'active' : ''}" data-action="filter-plant-place" data-value="all">すべて</button>
             ${places.map(pl => `<button class="chip ${ui.plantPlace === pl ? 'active' : ''}" data-action="filter-plant-place" data-value="${escapeHtml(pl)}">${escapeHtml(pl)}</button>`).join('')}
             <button class="chip" data-action="open-master" data-master-tab="places" style="border-style:dashed; color:var(--primary);">＋編集</button>
+          </div>
+
+          <div class="sort-bar">
+            <select class="sort-select" id="plantSortSelect" aria-label="植物リストの並べ替え">
+              <option value="manual" ${ui.plantSort === 'manual' ? 'selected' : ''}>手動順</option>
+              <option value="name" ${ui.plantSort === 'name' ? 'selected' : ''}>名前順</option>
+              <option value="place" ${ui.plantSort === 'place' ? 'selected' : ''}>場所順</option>
+              <option value="acquired_new" ${ui.plantSort === 'acquired_new' ? 'selected' : ''}>お迎え日（新しい順）</option>
+              <option value="acquired_old" ${ui.plantSort === 'acquired_old' ? 'selected' : ''}>お迎え日（古い順）</option>
+            </select>
+            ${ui.plantSort === 'manual' ? `<button class="small-btn ${ui.plantReorder ? 'primary' : ''}" data-action="toggle-plant-reorder">${ui.plantReorder ? '並べ替え完了' : '順番を変更'}</button>` : ''}
           </div>
 
           <div id="plantResultsWrap" style="display:flex; flex-direction:column; gap:10px;">${buildPlantsListHtml()}</div>
@@ -1992,6 +2159,24 @@
         }
         bindPartialSearch('logSearchInput', 'logResultsWrap', 'logSearch', 'logLimit', buildLogsListHtml);
         bindPartialSearch('plantSearchInput', 'plantResultsWrap', 'plantSearch', 'plantLimit', buildPlantsListHtml);
+
+        const taskSortSel = document.getElementById('taskSortSelect');
+        if (taskSortSel) {
+          taskSortSel.addEventListener('change', e => {
+            ui.taskSort = e.target.value;
+            savePrefs({ taskSort: ui.taskSort });
+            renderApp();
+          });
+        }
+        const plantSortSel = document.getElementById('plantSortSelect');
+        if (plantSortSel) {
+          plantSortSel.addEventListener('change', e => {
+            ui.plantSort = e.target.value;
+            if (ui.plantSort !== 'manual') ui.plantReorder = false;
+            savePrefs({ plantSort: ui.plantSort });
+            renderApp();
+          });
+        }
       }
 
       // Modals
@@ -2515,7 +2700,7 @@
             <div class="divider"></div>
 
             <div class="master-list">
-              ${data.categories.map(c => {
+              ${data.categories.map((c, idx) => {
                 const pal = getPalette(c.color);
                 if (editingCatId === c.id) {
                   return `
@@ -2538,7 +2723,9 @@
                       <span class="badge" style="background:${pal.bg}; color:${pal.fg};">${escapeHtml(c.label)}</span>
                       <span style="font-size:11.5px; color:var(--text-soft);">${count}件で使用中</span>
                     </div>
-                    <div style="display:flex; gap:4px;">
+                    <div style="display:flex; gap:4px; align-items:center;">
+                      <button class="move-btn" data-master-action="move-cat" data-idx="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} aria-label="上へ">↑</button>
+                      <button class="move-btn" data-master-action="move-cat" data-idx="${idx}" data-dir="1" ${idx === data.categories.length - 1 ? 'disabled' : ''} aria-label="下へ">↓</button>
                       <button class="ghost-btn" data-master-action="edit-cat" data-id="${escapeHtml(c.id)}">編集</button>
                       <button class="ghost-btn danger" data-master-action="del-cat" data-id="${escapeHtml(c.id)}">削除</button>
                     </div>
@@ -2588,7 +2775,9 @@
                       <span class="badge" style="background:${pal.bg}; color:${pal.fg};">${escapeHtml(pl)}</span>
                       <span style="font-size:11.5px; color:var(--text-soft);">${count}株で使用中</span>
                     </div>
-                    <div style="display:flex; gap:4px;">
+                    <div style="display:flex; gap:4px; align-items:center;">
+                      <button class="move-btn" data-master-action="move-place" data-idx="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} aria-label="上へ">↑</button>
+                      <button class="move-btn" data-master-action="move-place" data-idx="${idx}" data-dir="1" ${idx === data.places.length - 1 ? 'disabled' : ''} aria-label="下へ">↓</button>
                       <button class="ghost-btn" data-master-action="edit-place" data-idx="${idx}">編集</button>
                       <button class="ghost-btn danger" data-master-action="del-place" data-idx="${idx}">削除</button>
                     </div>
@@ -2759,7 +2948,23 @@
           document.querySelectorAll('[data-master-action]').forEach(btn => {
             btn.addEventListener('click', () => {
               const act = btn.dataset.masterAction;
-              if (act === 'edit-cat') {
+              if (act === 'move-cat') {
+                const idx = Number(btn.dataset.idx);
+                const dir = Number(btn.dataset.dir);
+                if (swapInArray(data.categories, idx, idx + dir)) {
+                  saveStateData();
+                  renderApp();
+                  renderMaster();
+                }
+              } else if (act === 'move-place') {
+                const idx = Number(btn.dataset.idx);
+                const dir = Number(btn.dataset.dir);
+                if (swapInArray(data.places, idx, idx + dir)) {
+                  saveStateData();
+                  renderApp();
+                  renderMaster();
+                }
+              } else if (act === 'edit-cat') {
                 editingCatId = btn.dataset.id;
                 renderMaster();
               } else if (act === 'del-cat') {
@@ -3272,6 +3477,9 @@
         if (!btn) return;
         const action = btn.dataset.action;
         const id = btn.dataset.id;
+        if (action === 'move-task' || action === 'move-plant') {
+          e.stopPropagation();
+        }
 
         if (action === 'prev-month') {
           if (ui.month === 1) { ui.year--; ui.month = 12; } else { ui.month--; }
@@ -3395,6 +3603,49 @@
           ui.plantLimit += 30;
           const wrap = document.getElementById('plantResultsWrap');
           if (wrap) wrap.innerHTML = buildPlantsListHtml();
+        } else if (action === 'toggle-plant-reorder') {
+          ui.plantReorder = !ui.plantReorder;
+          renderApp();
+        } else if (action === 'move-plant') {
+          const dir = Number(btn.dataset.dir);
+          const q = ui.plantSearch.trim().toLowerCase();
+          const vis = data.plants.filter(p => {
+            if (ui.plantPlace !== 'all' && p.place !== ui.plantPlace) return false;
+            if (q && !p.name.toLowerCase().includes(q) && !(p.variety || '').toLowerCase().includes(q) && !(p.notes || '').toLowerCase().includes(q)) return false;
+            return true;
+          });
+          const visIdx = vis.findIndex(p => p.id === id);
+          const target = vis[visIdx + dir];
+          if (visIdx >= 0 && target) {
+            const idxA = data.plants.findIndex(p => p.id === id);
+            const idxB = data.plants.findIndex(p => p.id === target.id);
+            if (swapInArray(data.plants, idxA, idxB)) {
+              saveStateData();
+              const wrap = document.getElementById('plantResultsWrap');
+              if (wrap) wrap.innerHTML = buildPlantsListHtml();
+            }
+          }
+        } else if (action === 'move-task') {
+          const dir = Number(btn.dataset.dir);
+          const cur = data.tasks.find(t => t.id === id);
+          if (cur) {
+            const vis = data.tasks.filter(t => {
+              if (t.month !== cur.month) return false;
+              if (ui.taskStatus === 'open') return !t.done;
+              if (ui.taskStatus === 'done') return t.done;
+              return true;
+            });
+            const visIdx = vis.findIndex(t => t.id === id);
+            const target = vis[visIdx + dir];
+            if (visIdx >= 0 && target) {
+              const idxA = data.tasks.findIndex(t => t.id === id);
+              const idxB = data.tasks.findIndex(t => t.id === target.id);
+              if (swapInArray(data.tasks, idxA, idxB)) {
+                saveStateData();
+                renderApp();
+              }
+            }
+          }
         } else if (action === 'open-master') {
           openMasterModal(btn.dataset.masterTab || 'categories');
         }
